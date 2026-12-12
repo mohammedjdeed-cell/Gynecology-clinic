@@ -1,5 +1,5 @@
 // Tailwind build config (was the inline config of the Play CDN script).
-// Build the stylesheet with: npm run build   (writes css/tailwind.css)
+// Build the stylesheet with: npm run release   (writes css/tailwind.css)
 module.exports = {
   content: ['./index.html'],
   darkMode: 'class',

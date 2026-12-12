@@ -59,13 +59,13 @@ change or delete visits, or upload photos.
 
 ## Build and release
 
-The site is static, but three things are prepared by `npm run build` and committed:
+The site is static, but three things are prepared by `npm run release` and committed:
 
 - `css/tailwind.css`: the Tailwind stylesheet, built from the classes in `index.html` (config in `tailwind.config.js`).
 - `vendor/`: Lucide icons and the Firebase compat SDK, served from the app's own site (no CDN at runtime).
 - `sw.js` `CACHE_NAME`: a hash of the app's files, so installed copies update on every release.
 
-Run `npm install` once, then `npm run build` before every commit that changes `index.html` or the CSS.
+Run `npm install` once, then `npm run release` before every commit that changes `index.html` or the CSS.
 
 ## Data layout
 

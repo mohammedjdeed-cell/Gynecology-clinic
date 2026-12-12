@@ -1,9 +1,9 @@
 {
   "name": "gynecology-clinic",
   "private": true,
-  "description": "Arabic OB/GYN clinic PWA. Static site: the build step only prepares files that are committed.",
+  "description": "Arabic OB/GYN clinic PWA. Static site: `npm run release` prepares committed files. There is deliberately no `build` script, so Vercel serves the repository as-is.",
   "scripts": {
-    "build": "npm run build:css && npm run build:vendor && npm run build:sw",
+    "release": "npm run build:css && npm run build:vendor && npm run build:sw",
     "build:css": "tailwindcss -c tailwind.config.js -i css/tailwind.src.css -o css/tailwind.css --minify",
     "build:vendor": "node scripts/vendor.js",
     "build:sw": "node scripts/stamp-sw.js",
