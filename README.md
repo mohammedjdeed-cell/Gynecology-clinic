@@ -11,7 +11,7 @@ its Firestore document `users/{uid}`:
 | `role`      | Can do                                                         |
 |-------------|----------------------------------------------------------------|
 | `doctor`    | Everything, including deleting patients and editing the drug list |
-| `secretary` | Register patients, manage the queue, add visits                |
+| `secretary` | Register patients, manage the queue, archive past visits. Cannot change or delete clinical data (history, allergies, pregnancies, visits, operations) |
 
 Access is enforced on the server by [`firestore.rules`](firestore.rules), not by the page.
 
@@ -44,6 +44,29 @@ Do these in the [Firebase console](https://console.firebase.google.com/project/h
 
 Until step 4 is published, the database is still protected only by whatever rules are there now.
 
+Recommended hardening (console only, no code change needed):
+
+7. **Authentication → Settings → User actions**: untick **Enable create (sign-up)**, so nobody can create
+   accounts with the app's public API key (staff accounts are added by hand in step 2).
+8. **App Check**: register the web app with reCAPTCHA Enterprise, then enforce App Check for Firestore and
+   Authentication. Tell Claude the site key to add the one-line App Check initialisation to `index.html`.
+
+### Testing the rules
+
+`npm install`, then `npm run test:rules` runs `tests/firestore-rules.test.mjs` against the Firestore emulator
+(needs Java). It checks that the secretary can queue and register patients but cannot edit clinical fields,
+change or delete visits, or upload photos.
+
+## Build and release
+
+The site is static, but three things are prepared by `npm run build` and committed:
+
+- `css/tailwind.css`: the Tailwind stylesheet, built from the classes in `index.html` (config in `tailwind.config.js`).
+- `vendor/`: Lucide icons and the Firebase compat SDK, served from the app's own site (no CDN at runtime).
+- `sw.js` `CACHE_NAME`: a hash of the app's files, so installed copies update on every release.
+
+Run `npm install` once, then `npm run build` before every commit that changes `index.html` or the CSS.
+
 ## Data layout
 
 Each visit and each operation is its own document, so a save only sends what changed and two
@@ -71,12 +94,29 @@ visits/surgeries rules is published, the app keeps saving the old way and retrie
   Drugs saved before categories existed get one guessed from their name. Only the doctor can edit it.
 - `users/{uid}`: staff roles (only editable from the console).
 
-## Offline
+## Offline and patient data on devices
 
 `sw.js` caches the app, the Firebase SDK, Tailwind and fonts, so the app opens offline once it
 has been opened online. A device that has signed in stays signed in offline, and changes sync
 when the connection returns. The first sign-in on a device needs internet.
-Change `CACHE_NAME` in `sw.js` on every release so installed copies update.
+
+Patient records live only in Firestore and its offline cache. **Signing out (the lock button) deletes every
+patient record from the device**; if changes are still waiting for the internet, the app asks first.
+Older versions also kept a plain copy in localStorage/IndexedDB: after the first sign-in with this version,
+any patient in that copy that the cloud has never seen is offered for upload (names shown), then the copy is deleted.
+
+## Patient matching
+
+When a patient is registered, only the **national ID** links her to an existing file automatically. A file
+with the same phone or name is shown and staff choose (phones are shared and names repeat).
+"Merge duplicates" also merges only cards with the same national ID, after showing them.
+
+## Backups
+
+Backups are encrypted (AES-GCM, key from a password via PBKDF2-SHA256, 310 000 rounds). The password is
+asked each time and never stored; without it the file cannot be opened. Nothing is saved automatically:
+a weekly reminder card appears on the Today screen. Restoring adds what is missing and can also bring back
+patients that were deleted.
 
 ## Design
 

@@ -3,6 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="color-scheme" content="light dark">
+  <!-- Only this site, Firebase/Google sign-in and Google Fonts may load code or receive data. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://apis.google.com https://www.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.googleusercontent.com; connect-src 'self' https://*.googleapis.com https://apis.google.com https://hiam-khder.firebaseapp.com; frame-src https://hiam-khder.firebaseapp.com https://accounts.google.com https://apis.google.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#f3f5f6">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -13,25 +15,9 @@
   <link rel="apple-touch-icon" href="./icons/icon-192.png">
   <link rel="stylesheet" href="./css/styles.css">
   
-  <!-- Tailwind CSS & Google Fonts -->
-  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Tailwind is built ahead of time (npm run build); see tailwind.config.js -->
+  <link rel="stylesheet" href="./css/tailwind.css">
   <script>
-    // Clinic design system. The app's classes say "rose" (brand) and "slate" (greys);
-    // both read CSS variables, so light and dark mode swap every screen at once.
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          colors: {
-            rose: { 50: 'rgb(var(--brand-50) / <alpha-value>)', 100: 'rgb(var(--brand-100) / <alpha-value>)', 200: 'rgb(var(--brand-200) / <alpha-value>)', 300: 'rgb(var(--brand-300) / <alpha-value>)', 400: 'rgb(var(--brand-400) / <alpha-value>)', 500: 'rgb(var(--brand-500) / <alpha-value>)', 600: 'rgb(var(--brand-600) / <alpha-value>)', 700: 'rgb(var(--brand-700) / <alpha-value>)', 800: 'rgb(var(--brand-800) / <alpha-value>)', 900: 'rgb(var(--brand-900) / <alpha-value>)', 950: 'rgb(var(--brand-950) / <alpha-value>)' },
-            slate: { 50: 'rgb(var(--gray-50) / <alpha-value>)', 100: 'rgb(var(--gray-100) / <alpha-value>)', 200: 'rgb(var(--gray-200) / <alpha-value>)', 300: 'rgb(var(--gray-300) / <alpha-value>)', 400: 'rgb(var(--gray-400) / <alpha-value>)', 500: 'rgb(var(--gray-500) / <alpha-value>)', 600: 'rgb(var(--gray-600) / <alpha-value>)', 700: 'rgb(var(--gray-700) / <alpha-value>)', 800: 'rgb(var(--gray-800) / <alpha-value>)', 900: 'rgb(var(--gray-900) / <alpha-value>)', 950: 'rgb(var(--gray-950) / <alpha-value>)' }
-          },
-          fontFamily: {
-            sans: ['"IBM Plex Sans Arabic"', 'Cairo', 'system-ui', 'sans-serif']
-          }
-        }
-      }
-    };
     // Theme: 'system' (default), 'light' or 'dark'; remembered on this device.
     (function () {
       var KEY = 'clinic_theme_v1';
@@ -215,15 +201,15 @@ html.dark [class~='border-teal-100'], html.dark [class~='border-teal-200'], html
 html.dark [class~='text-teal-700'], html.dark [class~='text-teal-800'], html.dark [class~='text-teal-900'], html.dark [class~='text-teal-950'] { color: #5eead4 !important; }
 html.dark [class~='text-teal-600'] { color: #2dd4bf !important; }
   </style>
-  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="./vendor/lucide.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Cairo:wght@600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
   
-  <!-- Firebase Compat Scripts v10.8.0 -->
-  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+  <!-- Firebase compat SDK, served from this site (npm run build copies it into vendor/) -->
+  <script src="./vendor/firebase-app-compat.js"></script>
+  <script src="./vendor/firebase-auth-compat.js"></script>
+  <script src="./vendor/firebase-firestore-compat.js"></script>
 
 <style>
     body {
