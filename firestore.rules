@@ -2,6 +2,10 @@ rules_version = '2';
 
 // Access is granted by role, stored in users/{uid}.role ("doctor" or "secretary").
 // users/* documents are created by hand in the Firebase console; the app can never write them.
+//
+// The secretary registers patients, manages the queue and archives past visits. She can never
+// change or delete clinical data (history, allergies, pregnancies, diagnoses, prescriptions,
+// operations): those fields and records are written by the doctor only.
 service cloud.firestore {
   match /databases/{database}/documents {
 
@@ -23,28 +27,74 @@ service cloud.firestore {
       return isStaff() && role() == 'doctor';
     }
 
+    function changedKeys() {
+      return request.resource.data.diff(resource.data).affectedKeys();
+    }
+
+    // Queue and contact fields the reception desk fills in; plus the bookkeeping fields any
+    // device writes when it moves an old patient document to the new layout.
+    function secretaryProfileKeys() {
+      return ['visitDate', 'status', 'queueTimestamp', 'complaint', 'fee',
+              'name', 'husband', 'nationalId', 'birthYear', 'phone', 'address',
+              'schemaVersion', 'timestamp', 'createdAt',
+              'visits', 'surgeries', 'legacyVisits', 'legacySurgeries', 'migratedAt'];
+    }
+
+    // Type checks apply to the fields a write sets, so older documents with odd values stay editable.
+    function okField(keys, data, field, kind) {
+      return !(field in keys)
+        || (kind == 'string' && data[field] is string)
+        || (kind == 'number' && data[field] is number);
+    }
+
+    function validPatientFields(keys) {
+      let data = request.resource.data;
+      return (!('name' in keys) || (data.name is string && data.name.size() > 0 && data.name.size() <= 200))
+        && okField(keys, data, 'phone', 'string')
+        && okField(keys, data, 'nationalId', 'string')
+        && okField(keys, data, 'visitDate', 'string')
+        && (okField(keys, data, 'fee', 'number') || data.fee == null)
+        && (!('status' in keys) || data.status in ['waiting', 'completed', null]);
+    }
+
+    function validRecord(patientId) {
+      return request.resource.data.patientId == patientId
+        && (!('date' in request.resource.data) || request.resource.data.date is string)
+        && (!('fee' in request.resource.data) || request.resource.data.fee is number);
+    }
+
     match /users/{uid} {
       allow read: if signedIn() && request.auth.uid == uid;
       allow write: if false;
     }
 
     match /patients/{patientId} {
-      allow read, create, update: if isStaff();
+      allow read: if isStaff();
+      allow create: if isStaff() && request.resource.data.name is string
+        && validPatientFields(request.resource.data.keys());
+      allow update: if validPatientFields(changedKeys())
+        && (isDoctor() || (isStaff() && changedKeys().hasOnly(secretaryProfileKeys())));
       allow delete: if isDoctor();
 
       match /photos/{visitId} {
-        allow read, create, update: if isStaff();
-        allow delete: if isDoctor();
+        allow read: if isStaff();
+        allow write: if isDoctor();
       }
 
       // One document per visit / per operation (app schema 2).
+      // The secretary may add records (archived visits, records moved from an old document)
+      // but not change or delete existing ones.
       match /visits/{visitId} {
-        allow read, create, update: if isStaff();
+        allow read: if isStaff();
+        allow create: if isStaff() && validRecord(patientId);
+        allow update: if isDoctor() && validRecord(patientId);
         allow delete: if isDoctor();
       }
 
       match /surgeries/{surgeryId} {
-        allow read, create, update: if isStaff();
+        allow read: if isStaff();
+        allow create: if isStaff() && validRecord(patientId);
+        allow update: if isDoctor() && validRecord(patientId);
         allow delete: if isDoctor();
       }
     }

@@ -4401,7 +4401,7 @@ html.dark [class~='text-teal-600'] { color: #2dd4bf !important; }
             </div>`).join('')}
         </div>`;
       list.appendChild(head);
-      if (currentRole === 'doctor' && isPhone() && backupDue()) {
+      if (currentRole === 'doctor' && backupDue()) {
         const bc = document.createElement('div');
         bc.innerHTML = backupCardHTML();
         list.appendChild(bc.firstElementChild);
@@ -6605,8 +6605,49 @@ const totalSurgCount = patients.reduce((acc, p) => acc + (p.surgeries?.length ||
       el.textContent = last ? 'آخر نسخة على هذا الجهاز: ' + new Date(last).toLocaleDateString('ar-SY', { day: 'numeric', month: 'long', year: 'numeric' }) : 'لم تُحفظ نسخة على هذا الجهاز بعد';
     }
 
+    // --- Backup encryption: AES-GCM with a key derived from the doctor's backup password (PBKDF2). ---
+    // The file holds every patient, so it is never written in plain text.
+    const BACKUP_KDF_ITERATIONS = 310000;
+    const b64 = {
+      enc: (buf) => { let s = ''; new Uint8Array(buf).forEach((b) => { s += String.fromCharCode(b); }); return btoa(s); },
+      dec: (str) => Uint8Array.from(atob(str), (c) => c.charCodeAt(0))
+    };
+
+    async function backupKey(password, salt, iterations) {
+      const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveKey']);
+      return crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations, hash: 'SHA-256' }, base,
+        { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+    }
+
+    async function encryptBackup(plainText, password) {
+      const salt = crypto.getRandomValues(new Uint8Array(16));
+      const iv = crypto.getRandomValues(new Uint8Array(12));
+      const key = await backupKey(password, salt, BACKUP_KDF_ITERATIONS);
+      const data = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(plainText));
+      return { app: 'obgyn-clinic-backup', version: 3, encrypted: true,
+        kdf: { name: 'PBKDF2-SHA256', iterations: BACKUP_KDF_ITERATIONS, salt: b64.enc(salt) },
+        cipher: { name: 'AES-GCM', iv: b64.enc(iv) }, data: b64.enc(data) };
+    }
+
+    async function decryptBackup(file, password) {
+      const key = await backupKey(password, b64.dec(file.kdf.salt), file.kdf.iterations || BACKUP_KDF_ITERATIONS);
+      const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64.dec(file.cipher.iv) }, key, b64.dec(file.data));
+      return JSON.parse(new TextDecoder().decode(plain));
+    }
+
+    // Asked each time and never stored: without it the file cannot be opened, by anyone.
+    function askNewBackupPassword() {
+      const pw = prompt('اختاري كلمة سر للنسخة الاحتياطية (8 أحرف على الأقل).\nاحفظيها جيداً: بدونها لا يمكن فتح النسخة أبداً.');
+      if (pw === null) return null;
+      if (pw.length < 8) { alert('كلمة السر قصيرة: 8 أحرف على الأقل.'); return null; }
+      const again = prompt('أعيدي كتابة كلمة السر للتأكيد:');
+      if (again === null) return null;
+      if (again !== pw) { alert('كلمتا السر غير متطابقتين.'); return null; }
+      return pw;
+    }
+
     // Photos are left out: they stay in the cloud and would make the file very large.
-    function buildBackupFile() {
+    async function buildBackupFile(password) {
       const deletedIds = getDeletedIds();
       const data = {
         app: 'obgyn-clinic-backup',
@@ -6624,8 +6665,9 @@ const totalSurgCount = patients.reduce((acc, p) => acc + (p.surgeries?.length ||
         }),
         drugs
       };
-      const name = `نسخة_العيادة_${getTodayDateString()}.json`;
-      const blob = new Blob([JSON.stringify(data)], { type: 'application/json' });
+      const sealed = await encryptBackup(JSON.stringify(data), password);
+      const name = `نسخة_العيادة_مشفرة_${getTodayDateString()}.json`;
+      const blob = new Blob([JSON.stringify(sealed)], { type: 'application/json' });
       return { blob, name, count: data.patients.length };
     }
 
@@ -6645,14 +6687,18 @@ const totalSurgCount = patients.reduce((acc, p) => acc + (p.surgeries?.length ||
       return window.matchMedia ? window.matchMedia('(pointer: coarse)').matches : false;
     }
 
-    // Saves a backup now. On phones it opens the share sheet (choose Google Drive); elsewhere it downloads.
-    async function saveBackup({ auto = false } = {}) {
-      if (!patients.length) { if (!auto) alert('لا توجد سجلات لحفظها.'); return false; }
-      const { blob, name, count } = buildBackupFile();
+    // Saves an encrypted backup when the doctor asks. On phones it opens the share sheet (choose
+    // Google Drive); elsewhere it downloads. Nothing is ever saved without her asking.
+    async function saveBackup() {
+      if (!patients.length) { alert('لا توجد سجلات لحفظها.'); return false; }
+      if (!(window.crypto && crypto.subtle)) { alert('هذا المتصفح لا يدعم تشفير النسخة الاحتياطية.'); return false; }
+      const password = askNewBackupPassword();
+      if (!password) return false;
+      const { blob, name, count } = await buildBackupFile(password);
       const file = (typeof File === 'function') ? new File([blob], name, { type: 'application/json' }) : null;
       try {
-        if (!auto && file && isPhone() && canShareFiles(file)) {
-          await navigator.share({ files: [file], title: name, text: 'نسخة احتياطية من سجلات العيادة' });
+        if (file && isPhone() && canShareFiles(file)) {
+          await navigator.share({ files: [file], title: name, text: 'نسخة احتياطية مشفرة من سجلات العيادة' });
         } else {
           downloadBlob(blob, name);
         }
@@ -6662,7 +6708,7 @@ const totalSurgCount = patients.reduce((acc, p) => acc + (p.surgeries?.length ||
       }
       try { localStorage.setItem(LAST_BACKUP_KEY, Date.now().toString()); } catch (e) {}
       updateBackupLabel();
-      showRealtimeToast(auto ? `حُفظت النسخة الأسبوعية (${count} مريضة) في مجلد التنزيلات` : `تم حفظ نسخة احتياطية (${count} مريضة)`);
+      showRealtimeToast(`تم حفظ نسخة احتياطية مشفرة (${count} مريضة)`);
       if (activeTab === 'today') renderApp();
       return true;
     }
@@ -6683,7 +6729,7 @@ const totalSurgCount = patients.reduce((acc, p) => acc + (p.surgeries?.length ||
         <span class="icon-tile w-10 h-10 rounded-xl bg-rose-50 text-rose-700 flex items-center justify-center shrink-0">${ic('shield-check')}</span>
         <div class="min-w-0 flex-1">
           <div class="text-sm font-bold text-slate-900">النسخة الاحتياطية الأسبوعية</div>
-          <div class="text-[11px] text-slate-500">${since === null ? 'لم تُحفظ نسخة على هذا الجهاز بعد' : `آخر نسخة قبل ${since} يوم`} • اختاري Google Drive للحفظ</div>
+          <div class="text-[11px] text-slate-500">${since === null ? 'لم تُحفظ نسخة على هذا الجهاز بعد' : `آخر نسخة قبل ${since} يوم`} • ${isPhone() ? 'اختاري Google Drive للحفظ' : 'تُحفظ مشفرة في مجلد التنزيلات'}</div>
         </div>
         <div class="flex flex-col gap-1 shrink-0">
           <button type="button" onclick="saveBackup()" class="h-9 px-3 rounded-xl bg-rose-800 hover:bg-rose-900 text-white text-xs font-bold inline-flex items-center gap-1">${ic('save')} حفظ الآن</button>
@@ -6694,20 +6740,34 @@ const totalSurgCount = patients.reduce((acc, p) => acc + (p.surgeries?.length ||
 
     function checkWeeklyAutoBackup() {
       updateBackupLabel();
-      // Wait for the records to load, then: laptops save silently, phones get the card on the Today screen.
+      // Wait for the records to load, then show the reminder card on the Today screen (every device).
       setTimeout(() => {
-        if (currentRole !== 'doctor' || !backupDue()) return;
-        if (!isPhone()) saveBackup({ auto: true });
-        else if (activeTab === 'today') renderApp();
+        if (currentRole === 'doctor' && backupDue() && activeTab === 'today') renderApp();
       }, 15000);
     }
 
     // Restore only ADDS what is missing (patients, visits, operations, pregnancies); nothing is deleted or overwritten.
     async function restoreFromBackup(imported) {
+      if (imported && imported.encrypted) {
+        const pw = prompt('أدخلي كلمة سر النسخة الاحتياطية:');
+        if (pw === null) return;
+        try { imported = await decryptBackup(imported, pw); }
+        catch (err) { alert('كلمة السر غير صحيحة أو الملف تالف.'); return; }
+      }
       const list = Array.isArray(imported) ? imported : (imported && Array.isArray(imported.patients) ? imported.patients : null);
       if (!list) { alert('هذا ليس ملف نسخة احتياطية صالحاً.'); return; }
       if (!confirm(`في الملف ${list.length} مريضة.\n\nسيتم استرجاع المريضات والزيارات والعمليات الناقصة فقط، ولن يُحذف أو يُستبدل أي شيء موجود. متابعة؟`)) return;
-      const deletedIds = getDeletedIds();
+      let deletedIds = getDeletedIds();
+      // Patients deleted on this device: the backup is the way to get them back, so offer it.
+      const wasDeleted = list.filter((raw) => raw && raw.id && deletedIds.has(raw.id));
+      if (wasDeleted.length) {
+        const names = wasDeleted.slice(0, 15).map((p) => '• ' + (p.name || '—')).join('\n');
+        if (confirm(`في الملف ${wasDeleted.length} مريضة حُذفت سابقاً:\n${names}\n\nاسترجاعها أيضاً؟`)) {
+          const keep = new Set(wasDeleted.map((p) => p.id));
+          try { localStorage.setItem(DELETED_IDS_KEY, JSON.stringify([...deletedIds].filter((id) => !keep.has(id)))); } catch (e) {}
+          deletedIds = getDeletedIds();
+        }
+      }
       const touched = [];
       let addedPatients = 0, addedRecords = 0;
       list.forEach((raw) => {
