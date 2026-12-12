@@ -43,6 +43,7 @@ service cloud.firestore {
     // Type checks apply to the fields a write sets, so older documents with odd values stay editable.
     function okField(keys, data, field, kind) {
       return !(field in keys)
+        || data[field] == null
         || (kind == 'string' && data[field] is string)
         || (kind == 'number' && data[field] is number);
     }
@@ -53,14 +54,14 @@ service cloud.firestore {
         && okField(keys, data, 'phone', 'string')
         && okField(keys, data, 'nationalId', 'string')
         && okField(keys, data, 'visitDate', 'string')
-        && (okField(keys, data, 'fee', 'number') || data.fee == null)
+        && okField(keys, data, 'fee', 'number')
         && (!('status' in keys) || data.status in ['waiting', 'completed', null]);
     }
 
+    // Records keep whatever shape older app versions gave them (dates may be missing, fees may be
+    // text); only the link to their patient is checked, so moving old records never gets rejected.
     function validRecord(patientId) {
-      return request.resource.data.patientId == patientId
-        && (!('date' in request.resource.data) || request.resource.data.date is string)
-        && (!('fee' in request.resource.data) || request.resource.data.fee is number);
+      return request.resource.data.patientId == patientId;
     }
 
     match /users/{uid} {

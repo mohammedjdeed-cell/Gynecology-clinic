@@ -357,6 +357,14 @@ html.dark [class~='text-teal-600'] { color: #2dd4bf !important; }
     #lockScreen #loginBtn { border-radius: 999px !important; box-shadow: none !important; }
     #lockScreen #googleLoginBtn { border-radius: 999px !important; border-color: transparent !important; background: var(--oui-fill) !important; }
     @media (min-width: 768px) { #lockScreen { align-items: center; } }
+    /* Start-up: until the sign-in state is known, the lock screen shows only the logo (no form flash). */
+    #bootSplash { display: none; }
+    #lockScreen.is-booting { align-items: center !important; }
+    #lockScreen.is-booting > :not(#bootSplash) { display: none !important; }
+    #lockScreen.is-booting #bootSplash { display: flex; flex-direction: column; align-items: center; gap: 22px; }
+    #bootSplash .boot-logo { width: 72px; height: 72px; }
+    #bootSplash .boot-spinner { width: 26px; height: 26px; border-radius: 50%; border: 3px solid rgb(var(--gray-300)); border-top-color: rgb(var(--brand-700)); animation: bootSpin .8s linear infinite; opacity: 0; animation-delay: .4s; animation-fill-mode: forwards; }
+    @keyframes bootSpin { from { opacity: 1; transform: rotate(0); } to { opacity: 1; transform: rotate(360deg); } }
 
     /* ----- Motion and gestures (One UI 9) ----- */
     :root { --oui-ease: cubic-bezier(.22,1,.36,1); }
@@ -432,7 +440,12 @@ html.dark [class~='text-teal-600'] { color: #2dd4bf !important; }
 <body class="text-slate-800 antialiased selection:bg-rose-200 selection:text-rose-900 min-h-screen flex flex-col justify-between">
 
   <!-- ==================== 1. SECURITY LOCK SCREEN ==================== -->
-  <div id="lockScreen" class="fixed inset-0 bg-gradient-to-br from-rose-900 via-rose-950 to-slate-950 backdrop-blur-md flex items-center justify-center p-4 z-50">
+  <div id="lockScreen" class="is-booting fixed inset-0 bg-gradient-to-br from-rose-900 via-rose-950 to-slate-950 backdrop-blur-md flex items-center justify-center p-4 z-50">
+    <!-- Shown while the app checks whether this device is already signed in, so the sign-in form never flashes. -->
+    <div id="bootSplash" aria-live="polite" aria-label="جاري الفتح">
+      <svg viewBox="0 0 48 48" class="boot-logo" aria-hidden="true"><rect width="48" height="48" rx="13" fill="rgb(var(--brand-700))"/><rect x="20" y="11" width="8" height="26" rx="3" fill="#fff"/><rect x="11" y="20" width="26" height="8" rx="3" fill="#fff"/></svg>
+      <span class="boot-spinner"></span>
+    </div>
     <button type="button" onclick="clinicTheme.cycle()" class="theme-toggle absolute top-4 left-4 h-10 w-10 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-lg" title="الوضع"><i data-lucide="monitor"></i></button>
     <div class="bg-white rounded-3xl max-w-sm w-full p-6 text-center shadow-2xl space-y-5 border border-rose-100">
       <div class="w-16 h-16 mx-auto drop-shadow-sm"><svg viewBox="0 0 48 48" class="w-full h-full" aria-hidden="true"><rect width="48" height="48" rx="13" fill="rgb(var(--brand-700))"/><circle cx="24" cy="24" r="15" fill="rgb(var(--brand-500))" opacity=".55"/><rect x="20.5" y="13" width="7" height="22" rx="2.4" fill="#fff"/><rect x="13" y="20.5" width="22" height="7" rx="2.4" fill="#fff"/></svg></div>
@@ -1718,11 +1731,14 @@ html.dark [class~='text-teal-600'] { color: #2dd4bf !important; }
     const ic = (name, cls = '') => `<i data-lucide="${name}" class="${cls}"></i>`;
     // Older records keep emoji inside some saved values (e.g. "ذكر 👦"); show them without it.
     const noEmoji = (t) => String(t == null ? '' : t).replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B50}\u{FE0F}\u{200D}]/gu, '').replace(/\s{2,}/g, ' ').trim();
+    // Drawn from the MutationObserver callback itself (a microtask, before the browser paints), so a
+    // redraw never shows a frame with blank icons. Replacing the placeholders triggers the observer
+    // once more, finds nothing left to draw, and stops.
     (function () {
-      let pending = false;
-      const draw = () => { pending = false; if (window.lucide) window.lucide.createIcons(); };
-      new MutationObserver(() => { if (!pending) { pending = true; setTimeout(draw, 0); } })
-        .observe(document.documentElement, { childList: true, subtree: true });
+      const draw = () => {
+        if (window.lucide && document.querySelector('i[data-lucide]')) window.lucide.createIcons();
+      };
+      new MutationObserver(draw).observe(document.documentElement, { childList: true, subtree: true });
       window.addEventListener('load', draw);
     })();
 
@@ -5065,6 +5081,11 @@ const totalSurgCount = patients.reduce((acc, p) => acc + (p.surgeries?.length ||
         });
 
         firebase.auth().onAuthStateChanged(handleAuthStateChanged);
+        // Safety net: if the sign-in check hangs, show the form after a few seconds.
+        setTimeout(() => {
+          const ls = document.getElementById('lockScreen');
+          if (ls && ls.classList.contains('is-booting') && !currentRole) ls.classList.remove('is-booting');
+        }, 6000);
         // Shows errors from a Google sign-in that used the full-page redirect.
         firebase.auth().getRedirectResult().catch((err) => {
           console.warn('Google redirect note:', err);
@@ -5080,6 +5101,7 @@ const totalSurgCount = patients.reduce((acc, p) => acc + (p.surgeries?.length ||
 
     // --- AUTHENTICATION: Firebase email/password + role from users/{uid} ---
     function showLoginError(msg) {
+      if (msg) { const ls = document.getElementById('lockScreen'); if (ls) ls.classList.remove('is-booting'); }
       const el = document.getElementById('loginError');
       if (!el) return;
       el.innerText = msg;
@@ -5110,27 +5132,64 @@ const totalSurgCount = patients.reduce((acc, p) => acc + (p.surgeries?.length ||
       if (!user) {
         stopFirestoreListeners();
         currentRole = null;
-        showLockScreen();
         // Signed out elsewhere or the session ended: patient data may still be in this device's cache.
+        // Keep the start-up splash up while it is wiped, then reload.
         if (!signingOut && localStorage.getItem(CACHE_OWNER_KEY)) {
           await wipeDeviceData();
           location.reload();
+          return;
         }
+        showLockScreen();
+        return;
+      }
+
+      // A role this device already confirmed opens the app at once; the server check runs behind it.
+      const cachedRole = readRoleCache()[user.uid];
+      const isRole = (r) => r === 'doctor' || r === 'secretary';
+      if (isRole(cachedRole)) {
+        enterApp(user, cachedRole);
+        fetchUserRole(user).then(async (role) => {
+          if (!firebase.auth().currentUser || firebase.auth().currentUser.uid !== user.uid) return;
+          if (!isRole(role)) {
+            showLoginError('هذا الحساب غير مفعّل في العيادة. اطلبي من الطبيبة إضافة صلاحية له.');
+            await lockApp();
+          } else if (role !== currentRole) {
+            location.reload();   // the role changed in the console: start again with the new one
+          }
+        });
         return;
       }
 
       const role = await fetchUserRole(user);
-      if (role !== 'doctor' && role !== 'secretary') {
+      if (!isRole(role)) {
         showLoginError('هذا الحساب غير مفعّل في العيادة. اطلبي من الطبيبة إضافة صلاحية له.');
         await firebase.auth().signOut();
         return;
       }
+      enterApp(user, role);
+    }
 
+    // The app stays behind the start-up splash until its records have loaded (or 4 s have passed),
+    // so the screen is drawn once with everything instead of flickering as each piece arrives.
+    let appReady = false;
+    function markAppReady() {
+      if (appReady || !currentRole) return;
+      appReady = true;
+      const ls = document.getElementById('lockScreen');
+      ls.classList.add('hidden');
+      ls.classList.remove('is-booting');
+      renderApp();
+    }
+
+    function enterApp(user, role) {
       currentRole = role;
       try { localStorage.setItem(CACHE_OWNER_KEY, user.uid); } catch (e) {}
       showLoginError('');
       document.getElementById('loginPassword').value = '';
-      document.getElementById('lockScreen').classList.add('hidden');
+      const ls = document.getElementById('lockScreen');
+      ls.classList.remove('hidden');
+      ls.classList.add('is-booting');
+      setTimeout(markAppReady, 4000);
       clearAutofilledSearch(user.email);
       applyRoleUI();
       setupFirestoreRealtimeListeners();
@@ -5366,6 +5425,7 @@ const totalSurgCount = patients.reduce((acc, p) => acc + (p.surgeries?.length ||
       cloud.rebuildTimer = null;
       cloud.dirty = new Set();
       cloud.remoteChange = false;
+      cloud.profilesLoaded = false;
     }
     resetCloudState();
 
@@ -5506,6 +5566,12 @@ const totalSurgCount = patients.reduce((acc, p) => acc + (p.surgeries?.length ||
       if (cloud.removedProfiles) cloud.removedProfiles.clear();
       isInitialSyncDone = true;
       saveDataPermanently();
+      // First load: patients, visits and operations arrive in separate pieces. Keep the splash up
+      // and paint once when all of them are in, instead of redrawing the screen for each piece.
+      if (!appReady) {
+        if (cloud.profilesLoaded && recordStorageMode() !== 'unknown') markAppReady();
+        return;
+      }
       renderApp();
       if (cloud.remoteChange && Date.now() > cloud.quietUntil && Date.now() - cloud.lastRemoteToast > 20000) {
         cloud.lastRemoteToast = Date.now();
@@ -5556,7 +5622,8 @@ const totalSurgCount = patients.reduce((acc, p) => acc + (p.surgeries?.length ||
           }
           scheduleRebuild(pid);
         });
-        if (snapshot.empty) scheduleRebuild();
+        cloud.profilesLoaded = true;
+        scheduleRebuild();
         isListenerHealthy = true;
         updateSyncStatus();
       }, (err) => {
@@ -6334,7 +6401,7 @@ const totalSurgCount = patients.reduce((acc, p) => acc + (p.surgeries?.length ||
     // --- 24. AUTHENTICATION & ROLE SWITCHING ---
     // Hide every patient detail from the page while signed out.
     function showLockScreen() {
-      document.getElementById('lockScreen').classList.remove('hidden');
+      document.getElementById('lockScreen').classList.remove('hidden', 'is-booting');
       document.querySelectorAll('.fixed.inset-0:not(#lockScreen)').forEach((m) => m.classList.add('hidden'));
       renderApp();
     }
