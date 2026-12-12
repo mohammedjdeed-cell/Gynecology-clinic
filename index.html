@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="color-scheme" content="light dark">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#f3f5f6">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -295,7 +295,7 @@ html.dark [class~='text-teal-600'] { color: #2dd4bf !important; }
     #ouiTitle { padding: 26px 6px 10px; }
     #ouiTitle h2 { font-size: 34px; line-height: 1.25; font-weight: 700; color: rgb(var(--gray-900)); letter-spacing: 0; }
     #ouiTitle p { font-size: 14px; color: rgb(var(--gray-500)); font-weight: 500; margin-top: 4px; }
-    @media (max-width: 767px) { #ouiTitle { padding: 9vh 8px 14px; } #ouiTitle h2 { font-size: 36px; } }
+    @media (max-width: 767px) { #ouiTitle { padding: 3vh 8px 10px; } #ouiTitle h2 { font-size: 36px; } }
 
     /* App bar: same ground as the page; gains a soft blur once the page scrolls */
     header#appBar { background: var(--bg-app) !important; border-color: transparent !important; box-shadow: none !important; transition: background-color .2s, box-shadow .2s; }
@@ -316,7 +316,7 @@ html.dark [class~='text-teal-600'] { color: #2dd4bf !important; }
     main [class*="shadow-"] { box-shadow: none !important; }
     /* Tinted boxes inside cards and dialogs: colour only, no outline */
     main div[class*="-50"][class*="border"], main section[class*="-50"][class*="border"], [id$="Modal"] div[class*="-50"][class*="border"] { border-color: transparent !important; }
-    main section > h3, main h3.text-sm { color: rgb(var(--gray-500)); font-size: 13px; padding-inline: 10px; }
+    main section > h3:not(.text-white), main h3.text-sm:not(.text-white) { color: rgb(var(--gray-500)); font-size: 13px; padding-inline: 10px; }
 
     /* Buttons: pills, quiet fills, gentle press */
     button[class*="rounded-xl"], button[class*="rounded-2xl"], button[class*="rounded-lg"], a[class*="rounded-xl"], label[class*="rounded-xl"], .tab-btn { border-radius: 999px !important; }
@@ -817,7 +817,7 @@ html.dark [class~='text-teal-600'] { color: #2dd4bf !important; }
             <span>البيانات الشخصية والسوابق</span>
           </div>
           <div class="flex items-center gap-2">
-            <span class="text-[11px] text-rose-800 font-bold bg-rose-50 px-2 py-0.5 rounded-lg border border-rose-200">عرض / تعديل</span>
+            <span class="text-[11px] text-rose-800 font-bold bg-rose-50 px-2 py-0.5 rounded-lg border border-rose-200 whitespace-nowrap shrink-0">عرض / تعديل</span>
             <span id="accordionArrow" class="text-rose-800 font-bold text-xs transform transition-transform duration-300"><i data-lucide="chevron-down"></i></span>
           </div>
         </button>
@@ -2552,7 +2552,7 @@ html.dark [class~='text-teal-600'] { color: #2dd4bf !important; }
           surgeries: [],
           queueTimestamp: Date.now(),
           timestamp: Date.now(),
-          createdAt: new Date().toLocaleDateString('ar-SY')
+          createdAt: new Date().toLocaleDateString('ar-SY-u-nu-latn')
         };
 
         patients.unshift(newPatient);
@@ -3210,7 +3210,7 @@ html.dark [class~='text-teal-600'] { color: #2dd4bf !important; }
               <span class="font-bold text-slate-700 inline-flex items-center gap-1">${ic('calendar')} ${escapeHTML(v.date)}</span>
             </div>
             <div class="flex items-center gap-1">
-              ${v.fee ? `<span class="bg-emerald-50 text-emerald-800 font-bold px-2 py-0.5 rounded-lg border border-emerald-200 font-mono">${Number(v.fee).toLocaleString()} ل.س</span>` : ''}
+              ${v.fee ? `<span class="bg-emerald-50 text-emerald-800 font-bold px-2 py-0.5 rounded-lg border border-emerald-200 font-mono">${Number(v.fee).toLocaleString('en-US')} ل.س</span>` : ''}
               <button type="button" onclick="openNewVisitModal(${jsArg(patient.id)}, ${jsArg(v.id)})" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 font-bold text-slate-700">${ic('pencil')} تعديل</button>
               <button type="button" onclick="deleteVisitFromArchive(${jsArg(patient.id)}, ${jsArg(v.id)})" class="px-1.5 py-1 rounded-lg text-red-600 hover:bg-red-50 font-bold" title="حذف">${ic('trash-2')}</button>
             </div>
@@ -4048,7 +4048,7 @@ html.dark [class~='text-teal-600'] { color: #2dd4bf !important; }
         visits: [firstVisit],
         surgeries: [],
         timestamp: Date.now(),
-        createdAt: new Date().toLocaleDateString('ar-SY')
+        createdAt: new Date().toLocaleDateString('ar-SY-u-nu-latn')
       };
 
       patients.unshift(newPatient);
@@ -4085,7 +4085,7 @@ html.dark [class~='text-teal-600'] { color: #2dd4bf !important; }
           isFuture: true,
           weeks: "تاريخ في المستقبل",
           monthName: "غير صالح",
-          edd: edd.toLocaleDateString('ar-SY', { year: 'numeric', month: 'long', day: 'numeric' }),
+          edd: edd.toLocaleDateString('ar-SY-u-nu-latn', { year: 'numeric', month: 'long', day: 'numeric' }),
           daysUntilDelivery: 0,
           isDueWithinMonth: false,
           isOverdue: false
@@ -4096,7 +4096,8 @@ html.dark [class~='text-teal-600'] { color: #2dd4bf !important; }
       const days = totalDays % 7;
 
       let monthName = "الشهر الأول";
-      if (weeks >= 40) monthName = "تجاوزت موعد الولادة (حمل مديد)";
+      if (weeks >= 42) monthName = "حمل مديد (42 أسبوعاً فأكثر)";
+      else if (weeks >= 40) monthName = "تجاوزت موعد الولادة";
       else if (weeks >= 36) monthName = "الشهر التاسع";
       else if (weeks >= 31) monthName = "الشهر الثامن";
       else if (weeks >= 27) monthName = "الشهر السابع";
@@ -4116,7 +4117,7 @@ html.dark [class~='text-teal-600'] { color: #2dd4bf !important; }
         weeks: `${weeks} أسبوع و ${days} يوم`,
         monthName: monthName,
         eddDateObj: edd,
-        edd: edd.toLocaleDateString('ar-SY', { year: 'numeric', month: 'long', day: 'numeric' }),
+        edd: edd.toLocaleDateString('ar-SY-u-nu-latn', { year: 'numeric', month: 'long', day: 'numeric' }),
         daysUntilDelivery: daysUntilDelivery,
         isDueWithinMonth: isDueWithinMonth,
         isDueInCurrentMonth: isDueInCurrentMonth,
@@ -4349,7 +4350,7 @@ html.dark [class~='text-teal-600'] { color: #2dd4bf !important; }
 
     function arabicDayTitle(dateStr) {
       try {
-        return new Date(dateStr + 'T12:00:00').toLocaleDateString('ar-SY', { weekday: 'long', day: 'numeric', month: 'long' });
+        return new Date(dateStr + 'T12:00:00').toLocaleDateString('ar-SY-u-nu-latn', { weekday: 'long', day: 'numeric', month: 'long' });
       } catch (e) { return dateStr; }
     }
 
@@ -4799,7 +4800,7 @@ const totalSurgCount = patients.reduce((acc, p) => acc + (p.surgeries?.length ||
                 ${latest.complaint && latest.complaint !== 'فحص ومتابعة' ? `<span>${escapeHTML(latest.complaint)}</span>` : ''}
                 ${latest.bp ? `<span dir="ltr" class="font-mono ${highBP ? 'text-red-600 font-bold' : ''}">BP ${escapeHTML(latest.bp)}</span>` : ''}
                 ${latest.weight ? `<span>${escapeHTML(latest.weight)} كغ</span>` : ''}
-                ${latest.fee ? `<span class="text-emerald-700 font-bold font-mono">${Number(latest.fee).toLocaleString()} ل.س</span>` : ''}
+                ${latest.fee ? `<span class="text-emerald-700 font-bold font-mono">${Number(latest.fee).toLocaleString('en-US')} ل.س</span>` : ''}
               </div>
               ${latest.rx ? `<div class="bg-amber-50 border border-amber-200 rounded-lg px-2 py-1 text-slate-800 line-clamp-2 whitespace-pre-line">${escapeHTML(latest.rx)}</div>` : ''}
             ` : `<div class="text-slate-400">لا توجد زيارات بعد.</div>`}
@@ -4866,7 +4867,7 @@ const totalSurgCount = patients.reduce((acc, p) => acc + (p.surgeries?.length ||
       });
       
       document.getElementById('dailyTotalIncome').innerText = totalWeekIncome.toLocaleString('en-US');
-      document.getElementById('queueStats').innerText = `سجل الأسبوع: ${weekPatients.length} مريضة موزعة على ${sortedDates.length} أيام عمل (مجموع التحصيل: ${totalWeekIncome.toLocaleString()} ل.س)`;
+      document.getElementById('queueStats').innerText = `سجل الأسبوع: ${weekPatients.length} مريضة موزعة على ${sortedDates.length} أيام عمل (مجموع التحصيل: ${totalWeekIncome.toLocaleString('en-US')} ل.س)`;
 
       if (sortedDates.length === 0) {
         container.innerHTML = `<div class="bg-white rounded-2xl p-12 text-center text-slate-400 font-semibold border border-rose-100">لا توجد سجلات خلال الأيام السبعة الماضية</div>`;
@@ -4894,7 +4895,7 @@ const totalSurgCount = patients.reduce((acc, p) => acc + (p.surgeries?.length ||
         dateSection.innerHTML = `
           <div class="bg-rose-950 text-white p-2.5 rounded-2xl font-bold text-xs flex justify-between items-center shadow border border-rose-900">
             <span class="inline-flex items-center gap-1.5">${ic('calendar-days')} يوميات تاريخ: ${escapeHTML(dateStr)} (${groupList.length} مريضة)</span>
-            <span class="bg-rose-900 text-rose-200 px-2.5 py-0.5 rounded-xl font-mono">تحصيل اليوم: ${groupDayIncome.toLocaleString()} ل.س</span>
+            <span class="bg-rose-900 text-rose-200 px-2.5 py-0.5 rounded-xl font-mono">تحصيل اليوم: ${groupDayIncome.toLocaleString('en-US')} ل.س</span>
           </div>
           <div class="space-y-2.5 pr-1 pl-1"></div>
         `;
@@ -6602,7 +6603,7 @@ const totalSurgCount = patients.reduce((acc, p) => acc + (p.surgeries?.length ||
       const el = document.getElementById('lastBackupLabel');
       if (!el) return;
       const last = lastBackupTime();
-      el.textContent = last ? 'آخر نسخة على هذا الجهاز: ' + new Date(last).toLocaleDateString('ar-SY', { day: 'numeric', month: 'long', year: 'numeric' }) : 'لم تُحفظ نسخة على هذا الجهاز بعد';
+      el.textContent = last ? 'آخر نسخة على هذا الجهاز: ' + new Date(last).toLocaleDateString('ar-SY-u-nu-latn', { day: 'numeric', month: 'long', year: 'numeric' }) : 'لم تُحفظ نسخة على هذا الجهاز بعد';
     }
 
     // --- Backup encryption: AES-GCM with a key derived from the doctor's backup password (PBKDF2). ---
