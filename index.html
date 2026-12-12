@@ -3,7 +3,9 @@
 <head>
   <meta charset="UTF-8">
   <meta name="color-scheme" content="light dark">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <!-- Only this site, Firebase/Google sign-in and Google Fonts may load code or receive data. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://apis.google.com https://www.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.googleusercontent.com; connect-src 'self' https://*.googleapis.com https://apis.google.com https://hiam-khder.firebaseapp.com; frame-src https://hiam-khder.firebaseapp.com https://accounts.google.com https://apis.google.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#f3f5f6">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -13,25 +15,9 @@
   <link rel="apple-touch-icon" href="./icons/icon-192.png">
   <link rel="stylesheet" href="./css/styles.css">
   
-  <!-- Tailwind CSS & Google Fonts -->
-  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Tailwind is built ahead of time (npm run release); see tailwind.config.js -->
+  <link rel="stylesheet" href="./css/tailwind.css">
   <script>
-    // Clinic design system. The app's classes say "rose" (brand) and "slate" (greys);
-    // both read CSS variables, so light and dark mode swap every screen at once.
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          colors: {
-            rose: { 50: 'rgb(var(--brand-50) / <alpha-value>)', 100: 'rgb(var(--brand-100) / <alpha-value>)', 200: 'rgb(var(--brand-200) / <alpha-value>)', 300: 'rgb(var(--brand-300) / <alpha-value>)', 400: 'rgb(var(--brand-400) / <alpha-value>)', 500: 'rgb(var(--brand-500) / <alpha-value>)', 600: 'rgb(var(--brand-600) / <alpha-value>)', 700: 'rgb(var(--brand-700) / <alpha-value>)', 800: 'rgb(var(--brand-800) / <alpha-value>)', 900: 'rgb(var(--brand-900) / <alpha-value>)', 950: 'rgb(var(--brand-950) / <alpha-value>)' },
-            slate: { 50: 'rgb(var(--gray-50) / <alpha-value>)', 100: 'rgb(var(--gray-100) / <alpha-value>)', 200: 'rgb(var(--gray-200) / <alpha-value>)', 300: 'rgb(var(--gray-300) / <alpha-value>)', 400: 'rgb(var(--gray-400) / <alpha-value>)', 500: 'rgb(var(--gray-500) / <alpha-value>)', 600: 'rgb(var(--gray-600) / <alpha-value>)', 700: 'rgb(var(--gray-700) / <alpha-value>)', 800: 'rgb(var(--gray-800) / <alpha-value>)', 900: 'rgb(var(--gray-900) / <alpha-value>)', 950: 'rgb(var(--gray-950) / <alpha-value>)' }
-          },
-          fontFamily: {
-            sans: ['"IBM Plex Sans Arabic"', 'Cairo', 'system-ui', 'sans-serif']
-          }
-        }
-      }
-    };
     // Theme: 'system' (default), 'light' or 'dark'; remembered on this device.
     (function () {
       var KEY = 'clinic_theme_v1';
@@ -215,15 +201,15 @@ html.dark [class~='border-teal-100'], html.dark [class~='border-teal-200'], html
 html.dark [class~='text-teal-700'], html.dark [class~='text-teal-800'], html.dark [class~='text-teal-900'], html.dark [class~='text-teal-950'] { color: #5eead4 !important; }
 html.dark [class~='text-teal-600'] { color: #2dd4bf !important; }
   </style>
-  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="./vendor/lucide.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Cairo:wght@600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
   
-  <!-- Firebase Compat Scripts v10.8.0 -->
-  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+  <!-- Firebase compat SDK, served from this site (npm run release copies it into vendor/) -->
+  <script src="./vendor/firebase-app-compat.js"></script>
+  <script src="./vendor/firebase-auth-compat.js"></script>
+  <script src="./vendor/firebase-firestore-compat.js"></script>
 
 <style>
     body {
@@ -295,7 +281,7 @@ html.dark [class~='text-teal-600'] { color: #2dd4bf !important; }
     #ouiTitle { padding: 26px 6px 10px; }
     #ouiTitle h2 { font-size: 34px; line-height: 1.25; font-weight: 700; color: rgb(var(--gray-900)); letter-spacing: 0; }
     #ouiTitle p { font-size: 14px; color: rgb(var(--gray-500)); font-weight: 500; margin-top: 4px; }
-    @media (max-width: 767px) { #ouiTitle { padding: 9vh 8px 14px; } #ouiTitle h2 { font-size: 36px; } }
+    @media (max-width: 767px) { #ouiTitle { padding: 3vh 8px 10px; } #ouiTitle h2 { font-size: 36px; } }
 
     /* App bar: same ground as the page; gains a soft blur once the page scrolls */
     header#appBar { background: var(--bg-app) !important; border-color: transparent !important; box-shadow: none !important; transition: background-color .2s, box-shadow .2s; }
@@ -316,7 +302,7 @@ html.dark [class~='text-teal-600'] { color: #2dd4bf !important; }
     main [class*="shadow-"] { box-shadow: none !important; }
     /* Tinted boxes inside cards and dialogs: colour only, no outline */
     main div[class*="-50"][class*="border"], main section[class*="-50"][class*="border"], [id$="Modal"] div[class*="-50"][class*="border"] { border-color: transparent !important; }
-    main section > h3, main h3.text-sm { color: rgb(var(--gray-500)); font-size: 13px; padding-inline: 10px; }
+    main section > h3:not(.text-white), main h3.text-sm:not(.text-white) { color: rgb(var(--gray-500)); font-size: 13px; padding-inline: 10px; }
 
     /* Buttons: pills, quiet fills, gentle press */
     button[class*="rounded-xl"], button[class*="rounded-2xl"], button[class*="rounded-lg"], a[class*="rounded-xl"], label[class*="rounded-xl"], .tab-btn { border-radius: 999px !important; }
@@ -817,7 +803,7 @@ html.dark [class~='text-teal-600'] { color: #2dd4bf !important; }
             <span>البيانات الشخصية والسوابق</span>
           </div>
           <div class="flex items-center gap-2">
-            <span class="text-[11px] text-rose-800 font-bold bg-rose-50 px-2 py-0.5 rounded-lg border border-rose-200">عرض / تعديل</span>
+            <span class="text-[11px] text-rose-800 font-bold bg-rose-50 px-2 py-0.5 rounded-lg border border-rose-200 whitespace-nowrap shrink-0">عرض / تعديل</span>
             <span id="accordionArrow" class="text-rose-800 font-bold text-xs transform transition-transform duration-300"><i data-lucide="chevron-down"></i></span>
           </div>
         </button>
@@ -1815,58 +1801,53 @@ html.dark [class~='text-teal-600'] { color: #2dd4bf !important; }
       localStorage.setItem(DELETED_IDS_KEY, JSON.stringify([...set]));
     }
 
-    // --- 3. ROBUST INDEXEDDB CLIENT ENGINE ---
+    // --- 3. LEGACY ON-DEVICE COPIES ---
+    // Older versions kept every patient in localStorage and IndexedDB: unencrypted, and still there
+    // after signing out. Patients now live only in Firestore's own offline cache, which signing out
+    // wipes. The old copies are read once after the first cloud load (to rescue anything that never
+    // reached the cloud) and then deleted.
+    const LEGACY_PATIENT_KEYS = [PRIMARY_DB_KEY, "syria_obgyn_permanent_records_v14", "syria_obgyn_permanent_records_v13"];
     const IDB_NAME = "SyriaClinicIDB_v15";
     const IDB_STORE = "patients_store";
+    // Set while this device holds patient data in Firestore's cache, so a signed-out start can wipe it.
+    const CACHE_OWNER_KEY = "clinic_cache_owner_v1";
 
-    function openIDB() {
+    function readLegacyIDB() {
       return new Promise((resolve) => {
-        if (!window.indexedDB) { resolve(null); return; }
+        if (!window.indexedDB) { resolve([]); return; }
         try {
-          const req = indexedDB.open(IDB_NAME, 1);
-          req.onupgradeneeded = (e) => {
-            const dbInstance = e.target.result;
-            if (!dbInstance.objectStoreNames.contains(IDB_STORE)) {
-              dbInstance.createObjectStore(IDB_STORE, { keyPath: "id" });
-            }
+          const req = indexedDB.open(IDB_NAME);
+          // No old database here: don't create an empty one.
+          req.onupgradeneeded = (e) => { try { e.target.transaction.abort(); } catch (err) {} };
+          req.onerror = () => resolve([]);
+          req.onsuccess = (e) => {
+            const idb = e.target.result;
+            try {
+              if (!idb.objectStoreNames.contains(IDB_STORE)) { idb.close(); resolve([]); return; }
+              const all = idb.transaction(IDB_STORE, "readonly").objectStore(IDB_STORE).getAll();
+              all.onsuccess = () => { idb.close(); resolve(all.result || []); };
+              all.onerror = () => { idb.close(); resolve([]); };
+            } catch (err) { try { idb.close(); } catch (e2) {} resolve([]); }
           };
-          req.onsuccess = (e) => resolve(e.target.result);
-          req.onerror = () => resolve(null);
-        } catch (err) {
-          resolve(null);
-        }
+        } catch (err) { resolve([]); }
       });
     }
 
-    async function getPatientsFromIDB() {
-      try {
-        const idb = await openIDB();
-        if (!idb) return [];
-        return new Promise((resolve) => {
-          const tx = idb.transaction(IDB_STORE, "readonly");
-          const store = tx.objectStore(IDB_STORE);
-          const req = store.getAll();
-          req.onsuccess = () => resolve(req.result || []);
-          req.onerror = () => resolve([]);
-        });
-      } catch (e) {
-        return [];
+    async function readLegacyLocalPatients() {
+      let list = [];
+      for (const k of LEGACY_PATIENT_KEYS) {
+        try {
+          const arr = JSON.parse(localStorage.getItem(k) || 'null');
+          if (Array.isArray(arr) && arr.length) { list = arr; break; }
+        } catch (e) {}
       }
+      if (!list.length) list = await readLegacyIDB();
+      return list.filter((p) => p && typeof p === 'object' && p.id);
     }
 
-    async function savePatientsToIDB(list) {
-      try {
-        const idb = await openIDB();
-        if (!idb) return;
-        const tx = idb.transaction(IDB_STORE, "readwrite");
-        const store = tx.objectStore(IDB_STORE);
-        store.clear();
-        list.forEach(p => {
-          if (p && p.id) store.put(p);
-        });
-      } catch (e) {
-        console.warn("IDB write note:", e);
-      }
+    function wipeLegacyLocalPatients() {
+      LEGACY_PATIENT_KEYS.forEach((k) => { try { localStorage.removeItem(k); } catch (e) {} });
+      try { if (window.indexedDB) indexedDB.deleteDatabase(IDB_NAME); } catch (e) {}
     }
 
     // --- 4. ARABIC NUMERALS & SMART PHONE FORMATTER ---
@@ -1887,24 +1868,25 @@ html.dark [class~='text-teal-600'] { color: #2dd4bf !important; }
         .replace(/[\u064B-\u065F]/g, '');
     }
 
+    // Tidies a phone number while typing: Arabic digits become Latin, stray characters go.
+    // The prefix is never rewritten (landlines such as 041… and other formats stay as typed).
     function formatSmartPhone(input) {
       let val = convertArabicNumerals(input.value).trim();
       if (!val) return;
-
-      if (val.startsWith('+') || val.startsWith('00')) {
-        let isPlus = val.startsWith('+');
-        let digitsOnly = val.replace(/\D/g, '');
-        input.value = (isPlus ? '+' : '') + digitsOnly.slice(0, 17);
-        return;
-      }
-
-      let digits = val.replace(/\D/g, '');
-      if (digits.length > 0) {
-        if (digits.startsWith('9')) digits = '0' + digits;
-        else if (digits.startsWith('0') && digits.length > 1 && digits[1] !== '9') digits = '09' + digits.slice(2);
-      }
-      input.value = digits.slice(0, 10);
+      const isPlus = val.startsWith('+');
+      const digits = val.replace(/\D/g, '');
+      input.value = (isPlus ? '+' : '') + digits.slice(0, 17);
     }
+
+    // On leaving the field: a Syrian mobile typed without its 0 (9xxxxxxxx) gets it back.
+    function finishSmartPhone(input) {
+      const v = convertArabicNumerals(input.value).trim();
+      if (/^9\d{8}$/.test(v)) input.value = '0' + v;
+    }
+    document.addEventListener('focusout', (e) => {
+      const el = e.target;
+      if (el && el.tagName === 'INPUT' && el.type === 'tel') finishSmartPhone(el);
+    });
 
     function isValidSmartPhone(phone) {
       if (!phone) return true;
@@ -1913,7 +1895,8 @@ html.dark [class~='text-teal-600'] { color: #2dd4bf !important; }
         const digits = clean.replace(/\D/g, '');
         return digits.length >= 8 && digits.length <= 17;
       }
-      return /^09[3-9]\d{7}$/.test(clean);
+      // Syrian mobile (09…) or landline (0 + area code + number).
+      return /^09[3-9]\d{7}$/.test(clean) || /^0[1-8]\d{6,8}$/.test(clean);
     }
 
     function formatForWhatsApp(phone) {
@@ -1923,7 +1906,7 @@ html.dark [class~='text-teal-600'] { color: #2dd4bf !important; }
       else if (clean.startsWith('00')) clean = clean.substring(2).replace(/\D/g, '');
       else {
         clean = clean.replace(/\D/g, '');
-        if (clean.startsWith('09')) clean = '963' + clean.slice(1);
+        if (clean.startsWith('0')) clean = '963' + clean.slice(1);
         else if (clean.startsWith('9')) clean = '963' + clean;
       }
       return clean;
@@ -1935,23 +1918,9 @@ html.dark [class~='text-teal-600'] { color: #2dd4bf !important; }
       p.visits = Array.isArray(p.visits) ? p.visits : [];
       p.surgeries = Array.isArray(p.surgeries) ? p.surgeries : [];
 
-      p.visits = p.visits.filter(v => {
-        if (!v) return false;
-        const hasFee = (v.fee !== undefined && v.fee !== null && v.fee !== '' && parseInt(v.fee, 10) >= 0);
-        const hasContent = (v.ultrasound && v.ultrasound.trim()) || 
-                           (v.rx && v.rx.trim()) || 
-                           (v.bp && v.bp.trim()) || 
-                           (v.weight && v.weight.trim()) || 
-                           (v.photos && v.photos.length > 0) ||
-                           (v.photoCount > 0) ||
-                           hasLabs(v.labs) ||
-                           hasFee ||
-                           (v.diagnosis && String(v.diagnosis).trim()) ||
-                           (v.nextVisitDate && String(v.nextVisitDate).trim()) ||
-                           (v.details && Object.keys(v.details).length > 0) ||
-                           !!v.kind;
-        return hasContent || (v.date && v.complaint);
-      });
+      // Every stored visit is kept, whatever it contains: dropping "empty-looking" ones lost real visits.
+      p.visits = p.visits.filter((v) => v && typeof v === 'object');
+      p.surgeries = p.surgeries.filter((x) => x && typeof x === 'object');
 
       p.visits.forEach((v, idx) => {
         if (!v.id || typeof v.id !== 'string') {
@@ -1981,23 +1950,8 @@ html.dark [class~='text-teal-600'] { color: #2dd4bf !important; }
     }
 
     // --- 6. STATE & APP STORAGE ---
-    function loadInitialPatients() {
-      const deletedIds = getDeletedIds();
-      const raw = localStorage.getItem(PRIMARY_DB_KEY) || 
-                  localStorage.getItem("syria_obgyn_permanent_records_v14") ||
-                  localStorage.getItem("syria_obgyn_permanent_records_v13");
-      if (raw) {
-        try {
-          const list = JSON.parse(raw);
-          if (Array.isArray(list)) {
-            return list.filter(p => p && p.id && !deletedIds.has(p.id)).map(normalizePatientObject);
-          }
-        } catch (e) {}
-      }
-      return [];
-    }
-
-    let patients = loadInitialPatients();
+    // Patients are held in memory only; Firestore's offline cache keeps them between visits.
+    let patients = [];
     let drugs = (() => {
       try { return normalizeDrugList(JSON.parse(localStorage.getItem(DRUGS_KEY) || 'null') || DEFAULT_DRUGS); }
       catch (e) { return normalizeDrugList(DEFAULT_DRUGS); }
@@ -2009,24 +1963,6 @@ html.dark [class~='text-teal-600'] { color: #2dd4bf !important; }
     let whatsAppTargetPatient = null;
     let activeArchivePatient = null;
     let db = null;
-
-    // Cross-tab broadcast synchronization
-    const syncChannel = ('BroadcastChannel' in window) ? new BroadcastChannel('clinic_sync_bus_v15') : null;
-    if (syncChannel) {
-      syncChannel.onmessage = async (ev) => {
-        if (ev.data && ev.data.type === 'USER_ACTION_UPDATED') {
-          const deletedIds = getDeletedIds();
-          const idbList = await getPatientsFromIDB();
-          if (idbList && idbList.length > 0) {
-            patients = idbList.filter(p => p && p.id && !deletedIds.has(p.id)).map(normalizePatientObject);
-          } else {
-            patients = loadInitialPatients();
-          }
-          renderApp();
-          showRealtimeToast('تم تحديث السجلات تلقائياً');
-        }
-      };
-    }
 
     // Dismiss dropdowns on outside click
     document.addEventListener('click', (e) => {
@@ -2066,32 +2002,19 @@ html.dark [class~='text-teal-600'] { color: #2dd4bf !important; }
 
     function notifyDataChanged() {
       saveDataPermanently();
-      if (syncChannel) syncChannel.postMessage({ type: 'USER_ACTION_UPDATED', time: Date.now() });
       renderApp();
     }
 
+    // Drops deleted patients from memory. Nothing is written to the device: Firestore keeps its own
+    // offline copy (open tabs share it), and that copy is wiped when signing out.
     function saveDataPermanently() {
       const deletedIds = getDeletedIds();
       patients = patients.filter(p => p && p.id && !deletedIds.has(p.id));
-      
-      try {
-        localStorage.setItem(PRIMARY_DB_KEY, JSON.stringify(patients));
-      } catch (err) {
-        console.warn("Storage warning:", err);
-      }
-
-      savePatientsToIDB(patients);
     }
 
     async function manualInstantRefresh() {
-      const deletedIds = getDeletedIds();
-      const idbList = await getPatientsFromIDB();
-      if (idbList && idbList.length > 0) {
-        patients = idbList.filter(p => p && p.id && !deletedIds.has(p.id)).map(normalizePatientObject);
-      } else {
-        patients = loadInitialPatients();
-      }
-      renderApp();
+      if (typeof rebuildAllPatients === 'function' && currentRole) rebuildAllPatients();
+      else renderApp();
       showRealtimeToast('تم تحديث السجلات بنجاح');
     }
 
@@ -2101,18 +2024,12 @@ html.dark [class~='text-teal-600'] { color: #2dd4bf !important; }
     }
 
     // --- 7. DEDUPLICATION & MERGE LOGIC ---
+    // Only the national ID proves two cards are the same woman. Phones are shared (sisters, co-wives,
+    // mother and daughter) and names repeat, so they never merge files on their own.
     function getDedupeKey(p) {
       if (!p) return '';
-      const natId = p.nationalId ? convertArabicNumerals(p.nationalId).trim() : '';
+      const natId = p.nationalId ? convertArabicNumerals(p.nationalId).replace(/\s/g, '') : '';
       if (natId && natId.length > 5) return 'nat_' + natId;
-
-      const phone = p.phone ? convertArabicNumerals(p.phone).trim() : '';
-      if (phone && phone.length >= 8) return 'ph_' + phone;
-
-      const name = normalizeArabic(p.name);
-      const husband = normalizeArabic(p.husband);
-      if (name && husband) return 'nh_' + name + '_' + husband;
-      if (name) return 'name_' + name;
       return 'id_' + p.id;
     }
 
@@ -2125,9 +2042,12 @@ html.dark [class~='text-teal-600'] { color: #2dd4bf !important; }
       const cleanList = [];
       const toUpdateInCloud = [];
 
-      patients.forEach(p => {
-        const key = getDedupeKey(p);
-        
+      patients.forEach(orig => {
+        const key = getDedupeKey(orig);
+        // Work on copies so that nothing changes unless the doctor confirms the merge.
+        const p = key.startsWith('id_') ? orig : { ...orig, visits: [...(orig.visits || [])], surgeries: [...(orig.surgeries || [])] };
+        if (p !== orig && orig._cloudBase) Object.defineProperty(p, '_cloudBase', { value: orig._cloudBase, writable: true, configurable: true, enumerable: false });
+
         if (!seen.has(key)) {
           seen.set(key, p);
           cleanList.push(p);
@@ -2168,23 +2088,24 @@ html.dark [class~='text-teal-600'] { color: #2dd4bf !important; }
 
           toUpdateInCloud.push(primary);
 
-          if (p.id && p.id !== primary.id) {
-            toDeleteFromCloud.push(p.id);
-            addDeletedId(p.id);
-          }
+          if (p.id && p.id !== primary.id) toDeleteFromCloud.push(p.id);
         }
       });
 
       if (toDeleteFromCloud.length === 0) {
-        if (isManualClick) alert('السجل نظيف تماماً ولا توجد أي بطاقات مكررة!');
+        if (isManualClick) alert('لا توجد بطاقات مكررة (نفس الرقم الوطني).');
         return;
       }
 
-      const shouldProceed = isManualClick ? 
-        confirm(`تم العثور على ${toDeleteFromCloud.length} بطاقة مكررة. هل ترغبين في دمجها؟`) : 
-        true;
+      // Show exactly which cards would be merged; never merge without the doctor seeing them.
+      const pairs = patients.filter((p) => toDeleteFromCloud.includes(p.id)).slice(0, 15)
+        .map((p) => `• ${p.name || '—'} ← ${(seen.get(getDedupeKey(p)) || {}).name || '—'} (رقم وطني ${p.nationalId})`).join('\n');
+      const shouldProceed = isManualClick &&
+        confirm(`تم العثور على ${toDeleteFromCloud.length} بطاقة لها نفس الرقم الوطني:\n${pairs}\n\nدمجها في بطاقة واحدة لكل مريضة؟`);
 
+      if (!shouldProceed) return;
       if (shouldProceed) {
+        toDeleteFromCloud.forEach(addDeletedId);
         patients = cleanList;
         notifyDataChanged();
 
@@ -2215,9 +2136,12 @@ html.dark [class~='text-teal-600'] { color: #2dd4bf !important; }
 
       let successCount = 0;
       let failCount = 0;
+      let queuedCount = 0;
 
       for (const p of patients) {
-        if (await syncPatientToCloud(p, { silent: true })) successCount++;
+        const r = await syncPatientToCloud(p, { silent: true });
+        if (r === 'queued') queuedCount++;
+        else if (r) successCount++;
         else failCount++;
       }
 
@@ -2232,12 +2156,13 @@ html.dark [class~='text-teal-600'] { color: #2dd4bf !important; }
         }
       }
 
-      setSyncChip('ok', 'متصل ومزامن');
-      
+      updateSyncStatus();
+
       document.getElementById('syncReportDetails').innerHTML = `
         تم فحص <strong class="text-rose-950">${patients.length}</strong> ملف مريضة.<br>
-        تمت مزامنة <strong class="text-emerald-700">${successCount}</strong> ملف بنجاح في قاعدة البيانات السحابية.<br>
-        ${failCount > 0 ? `<span class="text-rose-600 font-bold">تعذر رفع ${failCount} ملف.</span>` : `<span class="text-slate-500 text-[11px]">نسبة النجاح: 100%</span>`}
+        تأكد وصول <strong class="text-emerald-700">${successCount}</strong> ملف إلى السحابة.<br>
+        ${queuedCount > 0 ? `<span class="text-amber-700 font-bold">${queuedCount} ملف محفوظ على الجهاز بانتظار الإنترنت.</span><br>` : ''}
+        ${failCount > 0 ? `<span class="text-rose-600 font-bold">تعذر رفع ${failCount} ملف.</span>` : (queuedCount === 0 ? `<span class="text-slate-500 text-[11px]">نسبة النجاح: 100%</span>` : '')}
       `;
       document.getElementById('syncReportModal').classList.remove('hidden');
     }
@@ -2474,35 +2399,37 @@ html.dark [class~='text-teal-600'] { color: #2dd4bf !important; }
       document.getElementById('secName').focus();
     }
 
+    // Finds the existing file for a patient being registered. Only the national ID links a file
+    // automatically. A phone or name match may be a different woman (shared phones, common names),
+    // so staff are shown the file and decide.
     function findBestMatchingPatient(query) {
-      const qPhone = convertArabicNumerals(query.phone || '').trim();
-      const qNatId = convertArabicNumerals(query.nationalId || '').trim();
+      const digits = (x) => convertArabicNumerals(x || '').replace(/\s/g, '');
+      const qPhone = digits(query.phone);
+      const qNatId = digits(query.nationalId);
       const qNormName = normalizeArabic(query.name);
       const qNormHusband = normalizeArabic(query.husband);
 
       if (qNatId && qNatId.length > 5) {
-        const found = patients.find(p => p.nationalId && convertArabicNumerals(p.nationalId).trim() === qNatId);
+        const found = patients.find(p => p.nationalId && digits(p.nationalId) === qNatId);
         if (found) return found;
       }
 
-      if (qPhone && qPhone.length >= 8) {
-        const found = patients.find(p => p.phone && convertArabicNumerals(p.phone).trim() === qPhone);
-        if (found) return found;
-      }
+      const candidates = [];
+      const add = (p) => { if (p && !candidates.includes(p)) candidates.push(p); };
+      if (qNormName && qNormHusband) patients.filter(p => normalizeArabic(p.name) === qNormName && normalizeArabic(p.husband) === qNormHusband).forEach(add);
+      if (qPhone && qPhone.length >= 8) patients.filter(p => p.phone && digits(p.phone) === qPhone).forEach(add);
+      if (qNormName) patients.filter(p => normalizeArabic(p.name) === qNormName).forEach(add);
 
-      if (qNormName && qNormHusband) {
-        const found = patients.find(p => 
-          normalizeArabic(p.name) === qNormName && 
-          normalizeArabic(p.husband) === qNormHusband
-        );
-        if (found) return found;
+      for (const c of candidates.slice(0, 3)) {
+        const facts = [
+          c.husband ? `زوجها: ${c.husband}` : '',
+          c.phone ? `هاتف: ${c.phone}` : '',
+          c.birthYear ? `مواليد ${c.birthYear}` : '',
+          c.nationalId ? `رقم وطني: ${c.nationalId}` : '',
+          c.address || ''
+        ].filter(Boolean).join('\n');
+        if (confirm(`يوجد ملف مشابه:\n${c.name || '—'}\n${facts}\n\nهل هي نفس المريضة؟\nموافق = إضافة إلى هذا الملف\nإلغاء = ليست هي`)) return c;
       }
-
-      if (qNormName) {
-        const found = patients.find(p => normalizeArabic(p.name) === qNormName);
-        if (found) return found;
-      }
-
       return null;
     }
 
@@ -2524,7 +2451,7 @@ html.dark [class~='text-teal-600'] { color: #2dd4bf !important; }
       const complaint = document.getElementById('secComplaint').value.trim();
 
       if (phone && !isValidSmartPhone(phone)) {
-        alert('يرجى كتابة رقم هاتف صالح (سوري يبدأ بـ 09، أو دولي يبدأ بـ + أو 00)');
+        alert('يرجى كتابة رقم هاتف صالح (موبايل يبدأ بـ 09، أرضي يبدأ بـ 0 ورمز المحافظة، أو دولي يبدأ بـ + أو 00)');
         if (submitBtn) { submitBtn.disabled = false; submitBtn.innerText = 'إعطاء دور وتسجيل'; }
         return;
       }
@@ -2536,7 +2463,7 @@ html.dark [class~='text-teal-600'] { color: #2dd4bf !important; }
       const alreadyInQueueToday = patients.find(p => {
         if (p.visitDate !== today) return false;
         if (selectedId && p.id === selectedId) return true;
-        if (phone && p.phone && convertArabicNumerals(p.phone).trim() === phone) return true;
+        if (nationalId && nationalId.length > 5 && p.nationalId && convertArabicNumerals(p.nationalId).trim() === nationalId) return true;
         
         const sameName = normalizeArabic(p.name) === normName;
         const pHasHusband = Boolean(p.husband && p.husband.trim());
@@ -2611,7 +2538,7 @@ html.dark [class~='text-teal-600'] { color: #2dd4bf !important; }
           surgeries: [],
           queueTimestamp: Date.now(),
           timestamp: Date.now(),
-          createdAt: new Date().toLocaleDateString('ar-SY')
+          createdAt: new Date().toLocaleDateString('ar-SY-u-nu-latn')
         };
 
         patients.unshift(newPatient);
@@ -3269,7 +3196,7 @@ html.dark [class~='text-teal-600'] { color: #2dd4bf !important; }
               <span class="font-bold text-slate-700 inline-flex items-center gap-1">${ic('calendar')} ${escapeHTML(v.date)}</span>
             </div>
             <div class="flex items-center gap-1">
-              ${v.fee ? `<span class="bg-emerald-50 text-emerald-800 font-bold px-2 py-0.5 rounded-lg border border-emerald-200 font-mono">${Number(v.fee).toLocaleString()} ل.س</span>` : ''}
+              ${v.fee ? `<span class="bg-emerald-50 text-emerald-800 font-bold px-2 py-0.5 rounded-lg border border-emerald-200 font-mono">${Number(v.fee).toLocaleString('en-US')} ل.س</span>` : ''}
               <button type="button" onclick="openNewVisitModal(${jsArg(patient.id)}, ${jsArg(v.id)})" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 font-bold text-slate-700">${ic('pencil')} تعديل</button>
               <button type="button" onclick="deleteVisitFromArchive(${jsArg(patient.id)}, ${jsArg(v.id)})" class="px-1.5 py-1 rounded-lg text-red-600 hover:bg-red-50 font-bold" title="حذف">${ic('trash-2')}</button>
             </div>
@@ -3775,9 +3702,11 @@ html.dark [class~='text-teal-600'] { color: #2dd4bf !important; }
           if (preg) visit.pregnancyId = preg.id;
         }
       }
-      if (!old) patient.status = 'completed';
+      // Queue fields follow today's visit only: a back-dated visit must not move a waiting patient
+      // out of today's queue or mark her as seen.
+      if (!old && (visitDate === getTodayDateString() || patient.visitDate !== getTodayDateString())) patient.status = 'completed';
       const latest = patient.visits[0];
-      patient.visitDate = latest.date;
+      if (!patient.visitDate || (latest.date || '') >= patient.visitDate || patient.visitDate !== getTodayDateString()) patient.visitDate = latest.date;
       patient.fee = latest.fee;
       patient.bp = latest.bp;
       patient.weight = latest.weight;
@@ -4105,7 +4034,7 @@ html.dark [class~='text-teal-600'] { color: #2dd4bf !important; }
         visits: [firstVisit],
         surgeries: [],
         timestamp: Date.now(),
-        createdAt: new Date().toLocaleDateString('ar-SY')
+        createdAt: new Date().toLocaleDateString('ar-SY-u-nu-latn')
       };
 
       patients.unshift(newPatient);
@@ -4142,7 +4071,7 @@ html.dark [class~='text-teal-600'] { color: #2dd4bf !important; }
           isFuture: true,
           weeks: "تاريخ في المستقبل",
           monthName: "غير صالح",
-          edd: edd.toLocaleDateString('ar-SY', { year: 'numeric', month: 'long', day: 'numeric' }),
+          edd: edd.toLocaleDateString('ar-SY-u-nu-latn', { year: 'numeric', month: 'long', day: 'numeric' }),
           daysUntilDelivery: 0,
           isDueWithinMonth: false,
           isOverdue: false
@@ -4153,7 +4082,8 @@ html.dark [class~='text-teal-600'] { color: #2dd4bf !important; }
       const days = totalDays % 7;
 
       let monthName = "الشهر الأول";
-      if (weeks >= 40) monthName = "تجاوزت موعد الولادة (حمل مديد)";
+      if (weeks >= 42) monthName = "حمل مديد (42 أسبوعاً فأكثر)";
+      else if (weeks >= 40) monthName = "تجاوزت موعد الولادة";
       else if (weeks >= 36) monthName = "الشهر التاسع";
       else if (weeks >= 31) monthName = "الشهر الثامن";
       else if (weeks >= 27) monthName = "الشهر السابع";
@@ -4173,7 +4103,7 @@ html.dark [class~='text-teal-600'] { color: #2dd4bf !important; }
         weeks: `${weeks} أسبوع و ${days} يوم`,
         monthName: monthName,
         eddDateObj: edd,
-        edd: edd.toLocaleDateString('ar-SY', { year: 'numeric', month: 'long', day: 'numeric' }),
+        edd: edd.toLocaleDateString('ar-SY-u-nu-latn', { year: 'numeric', month: 'long', day: 'numeric' }),
         daysUntilDelivery: daysUntilDelivery,
         isDueWithinMonth: isDueWithinMonth,
         isDueInCurrentMonth: isDueInCurrentMonth,
@@ -4406,7 +4336,7 @@ html.dark [class~='text-teal-600'] { color: #2dd4bf !important; }
 
     function arabicDayTitle(dateStr) {
       try {
-        return new Date(dateStr + 'T12:00:00').toLocaleDateString('ar-SY', { weekday: 'long', day: 'numeric', month: 'long' });
+        return new Date(dateStr + 'T12:00:00').toLocaleDateString('ar-SY-u-nu-latn', { weekday: 'long', day: 'numeric', month: 'long' });
       } catch (e) { return dateStr; }
     }
 
@@ -4458,7 +4388,7 @@ html.dark [class~='text-teal-600'] { color: #2dd4bf !important; }
             </div>`).join('')}
         </div>`;
       list.appendChild(head);
-      if (currentRole === 'doctor' && isPhone() && backupDue()) {
+      if (currentRole === 'doctor' && backupDue()) {
         const bc = document.createElement('div');
         bc.innerHTML = backupCardHTML();
         list.appendChild(bc.firstElementChild);
@@ -4856,7 +4786,7 @@ const totalSurgCount = patients.reduce((acc, p) => acc + (p.surgeries?.length ||
                 ${latest.complaint && latest.complaint !== 'فحص ومتابعة' ? `<span>${escapeHTML(latest.complaint)}</span>` : ''}
                 ${latest.bp ? `<span dir="ltr" class="font-mono ${highBP ? 'text-red-600 font-bold' : ''}">BP ${escapeHTML(latest.bp)}</span>` : ''}
                 ${latest.weight ? `<span>${escapeHTML(latest.weight)} كغ</span>` : ''}
-                ${latest.fee ? `<span class="text-emerald-700 font-bold font-mono">${Number(latest.fee).toLocaleString()} ل.س</span>` : ''}
+                ${latest.fee ? `<span class="text-emerald-700 font-bold font-mono">${Number(latest.fee).toLocaleString('en-US')} ل.س</span>` : ''}
               </div>
               ${latest.rx ? `<div class="bg-amber-50 border border-amber-200 rounded-lg px-2 py-1 text-slate-800 line-clamp-2 whitespace-pre-line">${escapeHTML(latest.rx)}</div>` : ''}
             ` : `<div class="text-slate-400">لا توجد زيارات بعد.</div>`}
@@ -4923,7 +4853,7 @@ const totalSurgCount = patients.reduce((acc, p) => acc + (p.surgeries?.length ||
       });
       
       document.getElementById('dailyTotalIncome').innerText = totalWeekIncome.toLocaleString('en-US');
-      document.getElementById('queueStats').innerText = `سجل الأسبوع: ${weekPatients.length} مريضة موزعة على ${sortedDates.length} أيام عمل (مجموع التحصيل: ${totalWeekIncome.toLocaleString()} ل.س)`;
+      document.getElementById('queueStats').innerText = `سجل الأسبوع: ${weekPatients.length} مريضة موزعة على ${sortedDates.length} أيام عمل (مجموع التحصيل: ${totalWeekIncome.toLocaleString('en-US')} ل.س)`;
 
       if (sortedDates.length === 0) {
         container.innerHTML = `<div class="bg-white rounded-2xl p-12 text-center text-slate-400 font-semibold border border-rose-100">لا توجد سجلات خلال الأيام السبعة الماضية</div>`;
@@ -4951,7 +4881,7 @@ const totalSurgCount = patients.reduce((acc, p) => acc + (p.surgeries?.length ||
         dateSection.innerHTML = `
           <div class="bg-rose-950 text-white p-2.5 rounded-2xl font-bold text-xs flex justify-between items-center shadow border border-rose-900">
             <span class="inline-flex items-center gap-1.5">${ic('calendar-days')} يوميات تاريخ: ${escapeHTML(dateStr)} (${groupList.length} مريضة)</span>
-            <span class="bg-rose-900 text-rose-200 px-2.5 py-0.5 rounded-xl font-mono">تحصيل اليوم: ${groupDayIncome.toLocaleString()} ل.س</span>
+            <span class="bg-rose-900 text-rose-200 px-2.5 py-0.5 rounded-xl font-mono">تحصيل اليوم: ${groupDayIncome.toLocaleString('en-US')} ل.س</span>
           </div>
           <div class="space-y-2.5 pr-1 pl-1"></div>
         `;
@@ -5175,11 +5105,17 @@ const totalSurgCount = patients.reduce((acc, p) => acc + (p.surgeries?.length ||
       }
     }
 
+    let signingOut = false;
     async function handleAuthStateChanged(user) {
       if (!user) {
         stopFirestoreListeners();
         currentRole = null;
         showLockScreen();
+        // Signed out elsewhere or the session ended: patient data may still be in this device's cache.
+        if (!signingOut && localStorage.getItem(CACHE_OWNER_KEY)) {
+          await wipeDeviceData();
+          location.reload();
+        }
         return;
       }
 
@@ -5191,13 +5127,74 @@ const totalSurgCount = patients.reduce((acc, p) => acc + (p.surgeries?.length ||
       }
 
       currentRole = role;
+      try { localStorage.setItem(CACHE_OWNER_KEY, user.uid); } catch (e) {}
       showLoginError('');
       document.getElementById('loginPassword').value = '';
       document.getElementById('lockScreen').classList.add('hidden');
       clearAutofilledSearch(user.email);
       applyRoleUI();
       setupFirestoreRealtimeListeners();
+      rescueLegacyLocalPatients();
       if (currentRole === 'doctor') checkWeeklyAutoBackup();
+    }
+
+    // Older versions kept their own copy of every patient on the device. Once, after signing in:
+    // anything in that copy the cloud has never seen is offered for upload (it may also be a patient
+    // deleted from another device, so the names are shown), then the old copy is deleted.
+    let legacyRescueStarted = false;
+    async function rescueLegacyLocalPatients() {
+      if (legacyRescueStarted) return;
+      legacyRescueStarted = true;
+      const legacy = await readLegacyLocalPatients();
+      if (!legacy.length) { wipeLegacyLocalPatients(); return; }
+      if (!db) return;
+      let cloudIds;
+      try {
+        const snap = await db.collection('patients').get({ source: 'server' });
+        cloudIds = new Set(snap.docs.map((d) => d.id));
+      } catch (err) {
+        console.warn('Legacy check postponed (offline):', err && err.code);
+        legacyRescueStarted = false;
+        window.addEventListener('online', () => { if (currentRole) rescueLegacyLocalPatients(); }, { once: true });
+        return;
+      }
+      const deletedIds = getDeletedIds();
+      const orphans = legacy.filter((p) => !cloudIds.has(p.id) && !deletedIds.has(p.id));
+      if (orphans.length) {
+        const names = orphans.slice(0, 20).map((p) => '• ' + (p.name || '—')).join('\n') + (orphans.length > 20 ? `\n… و${orphans.length - 20} غيرها` : '');
+        const upload = confirm(`على هذا الجهاز ${orphans.length} ملف غير موجود في السحابة:\n${names}\n\nربما لم تُرفع أبداً، أو حُذفت من جهاز آخر.\nموافق = رفعها إلى السحابة\nإلغاء = حذفها من هذا الجهاز`);
+        if (upload) {
+          await waitForRecordMode(8000);
+          for (const raw of orphans) {
+            const p = normalizePatientObject(JSON.parse(JSON.stringify(raw)));
+            if (!patients.some((x) => x.id === p.id)) patients.push(p);
+            await syncPatientToCloud(p, { silent: true });
+          }
+          renderApp();
+        }
+      }
+      wipeLegacyLocalPatients();
+    }
+
+    // Removes every patient record this device holds: the old local copies and Firestore's offline cache.
+    async function wipeDeviceData() {
+      patients = [];
+      activeArchivePatient = null;
+      wipeLegacyLocalPatients();
+      [DELETED_IDS_KEY, SYNCED_PHOTOS_KEY, ROLE_CACHE_KEY, CACHE_OWNER_KEY].forEach((k) => { try { localStorage.removeItem(k); } catch (e) {} });
+      if (db) {
+        try { await db.terminate(); await db.clearPersistence(); }
+        catch (e) { console.warn('Cache wipe note:', e && e.code); }
+        db = null;
+      }
+    }
+
+    async function hasUnsyncedWrites() {
+      if (!db) return false;
+      try {
+        await Promise.race([db.waitForPendingWrites(), new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 3000))]);
+        return false;
+      } catch (e) { return true; }
     }
 
     async function handleLogin(e) {
@@ -5710,7 +5707,8 @@ const totalSurgCount = patients.reduce((acc, p) => acc + (p.surgeries?.length ||
         pendingWrites--;
         updateSyncStatus();
       });
-      const timeout = new Promise((resolve) => setTimeout(() => resolve(true), 6000));
+      // true = confirmed by the server, 'queued' = saved on this device and waiting for the internet.
+      const timeout = new Promise((resolve) => setTimeout(() => resolve('queued'), 6000));
       return Promise.race([tracked, timeout]);
     }
 
@@ -5735,7 +5733,8 @@ const totalSurgCount = patients.reduce((acc, p) => acc + (p.surgeries?.length ||
       const writes = mode === 'records' ? writePatientRecords(patient, silent) : writePatientLegacy(patient, silent);
       writes.push(...writeVisitPhotos(patient, silent));
       const results = await Promise.all(writes);
-      return results.every(Boolean);
+      if (results.some((r) => r === false)) return false;
+      return results.some((r) => r === 'queued') ? 'queued' : true;
     }
 
     // New layout: profile fields that changed + each changed visit/operation, in one batch.
@@ -6340,13 +6339,20 @@ const totalSurgCount = patients.reduce((acc, p) => acc + (p.surgeries?.length ||
       renderApp();
     }
 
+    // Signing out also deletes every patient record from this device, so the next person to use it
+    // (or anyone who finds it) sees nothing. Changes not yet uploaded would be lost, so ask first.
     async function lockApp() {
+      if (await hasUnsyncedWrites() &&
+          !confirm('بعض التعديلات لم تُرفع إلى السحابة بعد (لا يوجد إنترنت).\nالخروج الآن يحذفها من هذا الجهاز. الخروج على أي حال؟')) return;
+      signingOut = true;
       stopFirestoreListeners();
       currentRole = null;
       showLockScreen();
       if (typeof firebase !== 'undefined' && firebase.apps.length) {
         try { await firebase.auth().signOut(); } catch (e) { console.warn('Sign-out note:', e); }
       }
+      await wipeDeviceData();
+      location.reload();
     }
 
     // --- HAPTIC VIBRATION ENGINE ---
@@ -6583,11 +6589,52 @@ const totalSurgCount = patients.reduce((acc, p) => acc + (p.surgeries?.length ||
       const el = document.getElementById('lastBackupLabel');
       if (!el) return;
       const last = lastBackupTime();
-      el.textContent = last ? 'آخر نسخة على هذا الجهاز: ' + new Date(last).toLocaleDateString('ar-SY', { day: 'numeric', month: 'long', year: 'numeric' }) : 'لم تُحفظ نسخة على هذا الجهاز بعد';
+      el.textContent = last ? 'آخر نسخة على هذا الجهاز: ' + new Date(last).toLocaleDateString('ar-SY-u-nu-latn', { day: 'numeric', month: 'long', year: 'numeric' }) : 'لم تُحفظ نسخة على هذا الجهاز بعد';
+    }
+
+    // --- Backup encryption: AES-GCM with a key derived from the doctor's backup password (PBKDF2). ---
+    // The file holds every patient, so it is never written in plain text.
+    const BACKUP_KDF_ITERATIONS = 310000;
+    const b64 = {
+      enc: (buf) => { let s = ''; new Uint8Array(buf).forEach((b) => { s += String.fromCharCode(b); }); return btoa(s); },
+      dec: (str) => Uint8Array.from(atob(str), (c) => c.charCodeAt(0))
+    };
+
+    async function backupKey(password, salt, iterations) {
+      const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveKey']);
+      return crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations, hash: 'SHA-256' }, base,
+        { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+    }
+
+    async function encryptBackup(plainText, password) {
+      const salt = crypto.getRandomValues(new Uint8Array(16));
+      const iv = crypto.getRandomValues(new Uint8Array(12));
+      const key = await backupKey(password, salt, BACKUP_KDF_ITERATIONS);
+      const data = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(plainText));
+      return { app: 'obgyn-clinic-backup', version: 3, encrypted: true,
+        kdf: { name: 'PBKDF2-SHA256', iterations: BACKUP_KDF_ITERATIONS, salt: b64.enc(salt) },
+        cipher: { name: 'AES-GCM', iv: b64.enc(iv) }, data: b64.enc(data) };
+    }
+
+    async function decryptBackup(file, password) {
+      const key = await backupKey(password, b64.dec(file.kdf.salt), file.kdf.iterations || BACKUP_KDF_ITERATIONS);
+      const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64.dec(file.cipher.iv) }, key, b64.dec(file.data));
+      return JSON.parse(new TextDecoder().decode(plain));
+    }
+
+    // Asked each time and never stored: without it the file cannot be opened, by anyone.
+    function askNewBackupPassword() {
+      const pw = prompt('اختاري كلمة سر للنسخة الاحتياطية (8 أحرف على الأقل).\nاحفظيها جيداً: بدونها لا يمكن فتح النسخة أبداً.');
+      if (pw === null) return null;
+      if (pw.length < 8) { alert('كلمة السر قصيرة: 8 أحرف على الأقل.'); return null; }
+      const again = prompt('أعيدي كتابة كلمة السر للتأكيد:');
+      if (again === null) return null;
+      if (again !== pw) { alert('كلمتا السر غير متطابقتين.'); return null; }
+      return pw;
     }
 
     // Photos are left out: they stay in the cloud and would make the file very large.
-    function buildBackupFile() {
+    async function buildBackupFile(password) {
       const deletedIds = getDeletedIds();
       const data = {
         app: 'obgyn-clinic-backup',
@@ -6605,8 +6652,9 @@ const totalSurgCount = patients.reduce((acc, p) => acc + (p.surgeries?.length ||
         }),
         drugs
       };
-      const name = `نسخة_العيادة_${getTodayDateString()}.json`;
-      const blob = new Blob([JSON.stringify(data)], { type: 'application/json' });
+      const sealed = await encryptBackup(JSON.stringify(data), password);
+      const name = `نسخة_العيادة_مشفرة_${getTodayDateString()}.json`;
+      const blob = new Blob([JSON.stringify(sealed)], { type: 'application/json' });
       return { blob, name, count: data.patients.length };
     }
 
@@ -6626,14 +6674,18 @@ const totalSurgCount = patients.reduce((acc, p) => acc + (p.surgeries?.length ||
       return window.matchMedia ? window.matchMedia('(pointer: coarse)').matches : false;
     }
 
-    // Saves a backup now. On phones it opens the share sheet (choose Google Drive); elsewhere it downloads.
-    async function saveBackup({ auto = false } = {}) {
-      if (!patients.length) { if (!auto) alert('لا توجد سجلات لحفظها.'); return false; }
-      const { blob, name, count } = buildBackupFile();
+    // Saves an encrypted backup when the doctor asks. On phones it opens the share sheet (choose
+    // Google Drive); elsewhere it downloads. Nothing is ever saved without her asking.
+    async function saveBackup() {
+      if (!patients.length) { alert('لا توجد سجلات لحفظها.'); return false; }
+      if (!(window.crypto && crypto.subtle)) { alert('هذا المتصفح لا يدعم تشفير النسخة الاحتياطية.'); return false; }
+      const password = askNewBackupPassword();
+      if (!password) return false;
+      const { blob, name, count } = await buildBackupFile(password);
       const file = (typeof File === 'function') ? new File([blob], name, { type: 'application/json' }) : null;
       try {
-        if (!auto && file && isPhone() && canShareFiles(file)) {
-          await navigator.share({ files: [file], title: name, text: 'نسخة احتياطية من سجلات العيادة' });
+        if (file && isPhone() && canShareFiles(file)) {
+          await navigator.share({ files: [file], title: name, text: 'نسخة احتياطية مشفرة من سجلات العيادة' });
         } else {
           downloadBlob(blob, name);
         }
@@ -6643,7 +6695,7 @@ const totalSurgCount = patients.reduce((acc, p) => acc + (p.surgeries?.length ||
       }
       try { localStorage.setItem(LAST_BACKUP_KEY, Date.now().toString()); } catch (e) {}
       updateBackupLabel();
-      showRealtimeToast(auto ? `حُفظت النسخة الأسبوعية (${count} مريضة) في مجلد التنزيلات` : `تم حفظ نسخة احتياطية (${count} مريضة)`);
+      showRealtimeToast(`تم حفظ نسخة احتياطية مشفرة (${count} مريضة)`);
       if (activeTab === 'today') renderApp();
       return true;
     }
@@ -6664,7 +6716,7 @@ const totalSurgCount = patients.reduce((acc, p) => acc + (p.surgeries?.length ||
         <span class="icon-tile w-10 h-10 rounded-xl bg-rose-50 text-rose-700 flex items-center justify-center shrink-0">${ic('shield-check')}</span>
         <div class="min-w-0 flex-1">
           <div class="text-sm font-bold text-slate-900">النسخة الاحتياطية الأسبوعية</div>
-          <div class="text-[11px] text-slate-500">${since === null ? 'لم تُحفظ نسخة على هذا الجهاز بعد' : `آخر نسخة قبل ${since} يوم`} • اختاري Google Drive للحفظ</div>
+          <div class="text-[11px] text-slate-500">${since === null ? 'لم تُحفظ نسخة على هذا الجهاز بعد' : `آخر نسخة قبل ${since} يوم`} • ${isPhone() ? 'اختاري Google Drive للحفظ' : 'تُحفظ مشفرة في مجلد التنزيلات'}</div>
         </div>
         <div class="flex flex-col gap-1 shrink-0">
           <button type="button" onclick="saveBackup()" class="h-9 px-3 rounded-xl bg-rose-800 hover:bg-rose-900 text-white text-xs font-bold inline-flex items-center gap-1">${ic('save')} حفظ الآن</button>
@@ -6675,20 +6727,34 @@ const totalSurgCount = patients.reduce((acc, p) => acc + (p.surgeries?.length ||
 
     function checkWeeklyAutoBackup() {
       updateBackupLabel();
-      // Wait for the records to load, then: laptops save silently, phones get the card on the Today screen.
+      // Wait for the records to load, then show the reminder card on the Today screen (every device).
       setTimeout(() => {
-        if (currentRole !== 'doctor' || !backupDue()) return;
-        if (!isPhone()) saveBackup({ auto: true });
-        else if (activeTab === 'today') renderApp();
+        if (currentRole === 'doctor' && backupDue() && activeTab === 'today') renderApp();
       }, 15000);
     }
 
     // Restore only ADDS what is missing (patients, visits, operations, pregnancies); nothing is deleted or overwritten.
     async function restoreFromBackup(imported) {
+      if (imported && imported.encrypted) {
+        const pw = prompt('أدخلي كلمة سر النسخة الاحتياطية:');
+        if (pw === null) return;
+        try { imported = await decryptBackup(imported, pw); }
+        catch (err) { alert('كلمة السر غير صحيحة أو الملف تالف.'); return; }
+      }
       const list = Array.isArray(imported) ? imported : (imported && Array.isArray(imported.patients) ? imported.patients : null);
       if (!list) { alert('هذا ليس ملف نسخة احتياطية صالحاً.'); return; }
       if (!confirm(`في الملف ${list.length} مريضة.\n\nسيتم استرجاع المريضات والزيارات والعمليات الناقصة فقط، ولن يُحذف أو يُستبدل أي شيء موجود. متابعة؟`)) return;
-      const deletedIds = getDeletedIds();
+      let deletedIds = getDeletedIds();
+      // Patients deleted on this device: the backup is the way to get them back, so offer it.
+      const wasDeleted = list.filter((raw) => raw && raw.id && deletedIds.has(raw.id));
+      if (wasDeleted.length) {
+        const names = wasDeleted.slice(0, 15).map((p) => '• ' + (p.name || '—')).join('\n');
+        if (confirm(`في الملف ${wasDeleted.length} مريضة حُذفت سابقاً:\n${names}\n\nاسترجاعها أيضاً؟`)) {
+          const keep = new Set(wasDeleted.map((p) => p.id));
+          try { localStorage.setItem(DELETED_IDS_KEY, JSON.stringify([...deletedIds].filter((id) => !keep.has(id)))); } catch (e) {}
+          deletedIds = getDeletedIds();
+        }
+      }
       const touched = [];
       let addedPatients = 0, addedRecords = 0;
       list.forEach((raw) => {
@@ -6816,16 +6882,6 @@ const totalSurgCount = patients.reduce((acc, p) => acc + (p.surgeries?.length ||
 
     // --- 28. APPLICATION INITIALIZATION BOOTSTRAP ---
     (async function initApp() {
-      const deletedIds = getDeletedIds();
-      const idbList = await getPatientsFromIDB();
-      if (idbList && idbList.length > 0) {
-        patients = idbList.filter(p => p && p.id && !deletedIds.has(p.id)).map(normalizePatientObject);
-      } else {
-        patients = loadInitialPatients();
-        if (patients.length > 0) {
-          savePatientsToIDB(patients);
-        }
-      }
 
       // The lock screen stays up until Firebase confirms a signed-in account with a role.
       if (currentRole) renderApp();

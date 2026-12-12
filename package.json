@@ -1,0 +1,19 @@
+{
+  "name": "gynecology-clinic",
+  "private": true,
+  "description": "Arabic OB/GYN clinic PWA. Static site: `npm run release` prepares committed files. There is deliberately no `build` script, so Vercel serves the repository as-is.",
+  "scripts": {
+    "release": "npm run build:css && npm run build:vendor && npm run build:sw",
+    "build:css": "tailwindcss -c tailwind.config.js -i css/tailwind.src.css -o css/tailwind.css --minify",
+    "build:vendor": "node scripts/vendor.js",
+    "build:sw": "node scripts/stamp-sw.js",
+    "test:rules": "firebase emulators:exec --only firestore --project demo-clinic \"node tests/firestore-rules.test.mjs\""
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "^3.0.4",
+    "firebase": "10.14.1",
+    "firebase-tools": "^15.0.0",
+    "lucide": "0.460.0",
+    "tailwindcss": "^3.4.0"
+  }
+}

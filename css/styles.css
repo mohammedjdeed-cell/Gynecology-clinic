@@ -4,7 +4,9 @@
   -webkit-tap-highlight-color: transparent;
 }
 
-body {
+/* Patient details (names, phone numbers, prescriptions) stay selectable so they can be copied.
+   Only controls ignore long-press selection, so taps on buttons never highlight text. */
+button, nav, [role="tab"], .btn-touch, .ctab, label {
   user-select: none;
   -webkit-user-select: none;
 }

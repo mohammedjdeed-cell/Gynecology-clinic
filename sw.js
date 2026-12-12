@@ -1,23 +1,27 @@
 // sw.js - Offline Cache Engine
-// Bump CACHE_NAME on every release so phones drop the old copy of the app.
-const CACHE_NAME = 'obgyn-secure-v28';
+// CACHE_NAME is set by `npm run release` from a hash of the app's files, so a release that changes
+// anything makes installed phones drop the old copy. Don't edit it by hand.
+const CACHE_NAME = 'obgyn-ab31cb68998e';
 
 const APP_SHELL = [
   './',
   './index.html',
   './css/styles.css',
+  './css/tailwind.css',
   './manifest.json',
   './icons/icon-192.png',
-  './icons/icon-512.png'
+  './icons/icon-512.png',
+  './icons/icon-maskable-512.png',
+  './vendor/lucide.min.js',
+  './vendor/firebase-app-compat.js',
+  './vendor/firebase-auth-compat.js',
+  './vendor/firebase-firestore-compat.js'
 ];
 
-// Third-party files the page needs to start offline (scripts, styles, fonts).
+// Third-party files the page needs offline: only the fonts now (scripts are served from this site).
 const CACHEABLE_HOSTS = [
-  'cdn.tailwindcss.com',
   'fonts.googleapis.com',
-  'fonts.gstatic.com',
-  'www.gstatic.com',
-  'unpkg.com'
+  'fonts.gstatic.com'
 ];
 
 self.addEventListener('install', (e) => {
@@ -38,6 +42,12 @@ self.addEventListener('activate', (e) => {
   self.clients.claim();
 });
 
+// Only complete, readable answers are kept: never error pages, never opaque responses
+// (they hide their status and take up a lot of storage quota).
+function cacheable(res) {
+  return !!res && res.ok && (res.type === 'basic' || res.type === 'cors');
+}
+
 self.addEventListener('fetch', (e) => {
   const req = e.request;
   if (req.method !== 'GET') return;
@@ -48,17 +58,17 @@ self.addEventListener('fetch', (e) => {
   // Firestore, Auth and every other API call go straight to the network, never to the cache.
   if (!sameOrigin && !CACHEABLE_HOSTS.includes(url.hostname)) return;
 
-  // Only the Firebase SDK files are cached from www.gstatic.com.
-  if (url.hostname === 'www.gstatic.com' && !url.pathname.startsWith('/firebasejs/')) return;
-
   if (req.mode === 'navigate') {
-    // Pages: network first so updates arrive, cached app shell when offline.
+    // Pages: network first so updates arrive, cached app shell when offline or on a server error.
     e.respondWith(
       fetch(req)
         .then((res) => {
-          const copy = res.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put('./index.html', copy));
-          return res;
+          if (cacheable(res)) {
+            const copy = res.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put('./index.html', copy));
+            return res;
+          }
+          return caches.match('./index.html').then((cached) => cached || res);
         })
         .catch(() => caches.match('./index.html'))
     );
@@ -70,7 +80,7 @@ self.addEventListener('fetch', (e) => {
     caches.match(req).then((cached) => {
       const network = fetch(req)
         .then((res) => {
-          if (res && (res.ok || res.type === 'opaque')) {
+          if (cacheable(res)) {
             const copy = res.clone();
             caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));
           }
