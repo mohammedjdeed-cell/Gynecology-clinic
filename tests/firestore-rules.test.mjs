@@ -31,4 +31,8 @@ await t('doc deletes', assertSucceeds(deleteDoc(doc(doc_,'patients/p2'))));
 await t('sec reads collection group', assertSucceeds(getDocs(collectionGroup(sec,'visits'))));
 await t('stranger cannot read', assertFails(getDoc(doc(anon,'patients/p1'))));
 await t('sec photo write denied', assertFails(setDoc(doc(sec,'patients/p1/photos/v1'), { list:[] })));
+await t('doc moves legacy visit (no date, text fee)', assertSucceeds(setDoc(doc(doc_,'patients/p1/visits/v9'), { patientId:'p1', date:null, fee:'5000', complaint:'old' })));
+await t('sec moves legacy surgery record', assertSucceeds(setDoc(doc(sec,'patients/old/surgeries/s1'), { patientId:'old', date:null })));
+await t('record for another patient rejected', assertFails(setDoc(doc(doc_,'patients/p1/visits/v10'), { patientId:'p2' })));
+await t('profile field cleared to null ok', assertSucceeds(updateDoc(doc(doc_,'patients/p1'), { phone:null, visitDate:null })));
 await env.cleanup();
