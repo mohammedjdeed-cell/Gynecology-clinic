@@ -15,6 +15,9 @@ const sec = env.authenticatedContext('sec').firestore();
 const anon = env.authenticatedContext('stranger').firestore();
 const t = async (name, p) => { try { await p; console.log('PASS', name); } catch (e) { console.log('FAIL', name, e.message); } };
 await t('sec registers existing (queue fields)', assertSucceeds(setDoc(doc(sec,'patients/p1'), { visitDate:'2026-12-12', status:'waiting', queueTimestamp:1, complaint:'c', fee:0, phone:'0933' }, { merge:true })));
+// Display-only or doctor-only fields in the same save get the whole save rejected, so index.html must not send them.
+await t('sec queue save with a display-only field is rejected', assertFails(setDoc(doc(sec,'patients/p1'), { visitDate:'2026-12-12', status:'waiting', dynamicQueueNumber:3 }, { merge:true })));
+await t('sec queue save with pregnancies is rejected', assertFails(setDoc(doc(sec,'patients/p1'), { visitDate:'2026-12-12', status:'waiting', pregnancies:[] }, { merge:true })));
 await t('sec cannot edit allergies', assertFails(updateDoc(doc(sec,'patients/p1'), { allergies:'changed' })));
 await t('sec cannot delete patient', assertFails(deleteDoc(doc(sec,'patients/p1'))));
 await t('sec creates patient', assertSucceeds(setDoc(doc(sec,'patients/p2'), { name:'C', visitDate:'2026-12-12', status:'waiting', fee:0, phone:'', allergies:'', g:'0', visits:[], surgeries:[], timestamp:1, createdAt:'x', schemaVersion:2 })));
