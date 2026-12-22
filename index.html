@@ -435,6 +435,99 @@ html.dark [class~='text-teal-600'] { color: #2dd4bf !important; }
     html.dark .oui-co { background: hsl(var(--h) 45% 20%); color: hsl(var(--h) 75% 80%); }
     .oui-co-0 { --h: 215; } .oui-co-1 { --h: 270; } .oui-co-2 { --h: 35; } .oui-co-3 { --h: 155; }
     .oui-co-4 { --h: 345; } .oui-co-5 { --h: 240; } .oui-co-6 { --h: 190; } .oui-co-7 { --h: 175; }
+
+    /* ----- Laptop density: a mouse and a wide window -----
+       Touch-sized controls and stacked cards waste a laptop screen. Here the controls shrink, the page
+       head fits on two lines and each patient is one table-like row with everything visible at once.
+       Phones and tablets (coarse pointers) never match, so their layout is untouched. */
+    @media (min-width: 1100px) and (hover: hover) and (pointer: fine) {
+      #appBar > div, #mainArea { max-width: 1440px; }
+      #appBar > div { padding-block: 5px; }
+      #appBar svg.w-full { max-height: 36px; }
+      #doctorNav button.btn-touch, #secretaryNav button.btn-touch { height: 34px; }
+      #doctorNav button.theme-toggle, #doctorNav button[title="قفل"], #secretaryNav button[title="تحديث"], #secretaryNav button.theme-toggle, #secretaryNav button[title="قفل"] { width: 34px; }
+
+      /* Title, tabs and search share a line; the date picker and long texts wrap below when needed */
+      #mainArea { display: flex; flex-wrap: wrap; align-items: center; align-content: flex-start; gap: 8px 14px; padding: 6px 16px 20px; }
+      #mainArea > * { margin-block: 0 !important; flex: 0 0 100%; min-width: 0; }
+      #mainArea > #ouiTitle { flex: 0 0 auto; display: flex; align-items: baseline; gap: 10px; padding: 0 4px; }
+      #ouiTitle h2 { font-size: 22px; }
+      #ouiTitle p { font-size: 13px; margin: 0; }
+      #mainArea > #tabsContainer { flex: 0 1 auto; padding: 3px; }
+      #mainArea > div:has(> div > div > #searchInput) { flex: 1 1 auto; flex-direction: row; justify-content: flex-end; gap: 8px; }
+      #mainArea > div:has(> div > div > #searchInput) > div:last-child { flex: 1 1 230px; min-width: 230px; max-width: 340px; }
+      .tab-btn, html.dark .tab-btn { height: 32px; padding: 0 12px; }
+      #searchInput { height: 38px !important; }
+      #statsBar { padding: 4px 14px; }
+      #financialTally { padding-block: 2px; }
+
+      /* Controls sized for a pointer */
+      main button[class*="h-9"], main button[class*="h-10"], [id$="Modal"] button[class*="py-2"], [id$="Modal"] button[class*="py-2.5"] { min-height: 34px; }
+      main button[class*="h-9"], main button[class*="h-10"] { height: 34px; }
+      input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]), select { min-height: 38px; }
+
+      /* Patient rows: name | summary | last visit | contact | actions */
+      .pc-grid { grid-template-columns: minmax(0, 1fr); gap: 5px; }
+      .pc-list { padding: 0; }
+      .pc-list > * + * { margin-top: 5px !important; }
+      main [class~="bg-white"][class*="rounded-"]:is(.pc, .sc-row, .td-stat, .fl-bar, .bk-card), #mainArea > #statsBar, .pc-day { border-radius: 14px !important; }
+      .pc, .sc-row { padding: 5px 10px; }
+      .pc-day { padding: 5px 12px; }
+      .pc > * + *, .sc-row > * + * { margin-top: 0 !important; }
+      .pc-row { display: grid; align-items: center; gap: 4px 10px; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1.25fr) minmax(0, 1.65fr) minmax(0, 1.1fr) auto; }
+      .pc-head { align-items: center; }
+      .pc-head > button { min-width: 50px; min-height: 44px; padding: 3px 6px; gap: 2px; border-radius: 12px !important; }
+      .pc-head > div { display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: 8px; }
+      .pc-head > div > * { margin-top: 0; }
+      .pc-head > div > div > * { white-space: nowrap; }
+      .pc-head > div > p { grid-row: 2; grid-column: 1 / -1; -webkit-line-clamp: 1; }
+      .pc-tabs { display: none; }
+      /* Row text stops growing at 13px, so a large browser font does not break a row over many lines */
+      .pc-row > [data-panel], .pc-row > [data-panel] *, .pc-actions button, .sc-actions button, .pc-head p { font-size: min(.75rem, 13px); }
+      .pc-row > [data-panel] > .flex { gap: 2px 8px; }
+      .pc-row > [data-panel] { display: block !important; min-height: 0; }
+      .pc-row > [data-panel="contact"] { display: flex !important; flex-wrap: wrap; align-items: center; gap: 0 8px; }
+      .pc-row > [data-panel] > * { margin-top: 0 !important; }
+      .pc-row > [data-panel="contact"] > :nth-child(n+2) { order: 2; }
+      .pc-row > [data-panel="contact"] > button:last-child { order: 1; width: 28px; height: 26px; min-height: 0; padding: 0; justify-content: center; gap: 0; font-size: 0; }
+      .pc-row > [data-panel="contact"] > button svg { width: 16px; height: 16px; }
+      .pc-row > [data-panel="last"] > div:first-child:not(.text-slate-400)::before { content: "آخر زيارة"; color: rgb(var(--gray-500)); margin-inline-end: -4px; }
+      .pc-row > [data-panel="last"] > .line-clamp-2 { -webkit-line-clamp: 1; white-space: normal; padding-block: 0; }
+      .pc-row > [data-panel="last"] > .text-slate-400 { visibility: hidden; }
+      .pc-actions { display: flex; }
+      .pc-actions button { padding-inline: 12px; white-space: nowrap; }
+      .pc-wide { grid-column: 1 / -1; order: 1; padding-block: 3px; }
+      button.pc-wide { width: auto; justify-self: end; padding-inline: 14px; }
+      /* Reception: short cards without clinical columns, side by side */
+      .pc-grid:has(> .pc:not(.pc-row)) { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+      .pc:not(.pc-row) > .pc-wide { margin-top: 5px !important; }
+
+      /* Today: the header and tabs already hold these two buttons; the counters fit on one line */
+      .td-quick { display: none !important; }
+      .td-stat { display: flex; align-items: center; justify-content: space-between; padding: 6px 12px; }
+      .td-stat > div:last-child { margin: 0; font-size: 20px; line-height: 1.2; }
+      #patientList > section, #patientList > :has(> .pc-day) { padding-top: 0; }
+      #mainArea > #patientList > * + * { margin-top: 8px; }
+      #patientList > section > .border-dashed { padding: 6px; border-radius: 14px !important; }
+
+      .bk-card { padding: 6px 12px; }
+      .bk-card > div:last-child { flex-direction: row-reverse; align-items: center; }
+
+      /* Sort and filters on one line */
+      .fl-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 5px 10px; }
+      .fl-bar > * { margin-top: 0 !important; }
+      .fl-bar select { min-height: 32px; height: 32px; padding-block: 0; }
+      .fl-bar button { height: 30px; min-height: 0; }
+
+      /* Operations: same row idea */
+      .sc-row { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 12px; }
+      .sc-row > div:first-child { flex: 1 1 320px; align-items: center; }
+      .sc-row > .sc-actions { display: flex; margin-inline-start: auto; }
+      .sc-actions button { padding-inline: 12px; }
+      .sc-row > details > summary { padding-block: 5px; }
+      .sc-row > div:first-child > .icon-tile { width: 40px; height: 40px; }
+      .sc-row > details[open] { flex-basis: 100%; order: 9; }
+    }
   </style>
 </head>
 <body class="text-slate-800 antialiased selection:bg-rose-200 selection:text-rose-900 min-h-screen flex flex-col justify-between">
@@ -4517,7 +4610,7 @@ html.dark [class~='text-teal-600'] { color: #2dd4bf !important; }
 
       document.getElementById('queueStats').innerText = `المريضات: ${shown.length}${allFilter !== 'all' ? ` من ${patients.length}` : ''}`;
       const bar = document.createElement('div');
-      bar.className = 'bg-white rounded-2xl border border-slate-200 p-2.5 space-y-2';
+      bar.className = 'fl-bar bg-white rounded-2xl border border-slate-200 p-2.5 space-y-2';
       bar.innerHTML = `
         <div class="flex items-center gap-2">
           <span class="text-xs font-bold text-slate-600 inline-flex items-center gap-1 shrink-0">${ic('arrow-down-up')} الترتيب</span>
@@ -4577,7 +4670,7 @@ html.dark [class~='text-teal-600'] { color: #2dd4bf !important; }
       const head = document.createElement('div');
       head.className = 'space-y-2.5';
       head.innerHTML = `
-        <div class="flex justify-between items-center gap-2 flex-wrap">
+        <div class="td-quick flex justify-between items-center gap-2 flex-wrap">
           <span></span>
           <div class="flex gap-1.5">
             <button onclick="setActiveTab('daily')" class="h-9 px-3 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50 inline-flex items-center gap-1.5">${ic('calendar-days')} يوم آخر</button>
@@ -4591,7 +4684,7 @@ html.dark [class~='text-teal-600'] { color: #2dd4bf !important; }
             ['wallet', 'دخل اليوم', income.toLocaleString('en-US'), 'text-slate-900', 'bg-white border-slate-200', 'bg-slate-100 text-slate-700'],
             ['baby', 'ولادات قريبة', dueSoon.length, 'text-pink-600', 'bg-white border-slate-200', 'bg-pink-50 text-pink-600']
           ].map(([icon, label, value, tc, bc, ib]) => `
-            <div class="rounded-2xl border p-3 shadow-2xs ${bc}">
+            <div class="td-stat rounded-2xl border p-3 shadow-2xs ${bc}">
               <div class="flex items-center gap-2 text-[11px] font-bold text-slate-500"><span class="icon-tile w-8 h-8 rounded-xl flex items-center justify-center ${ib}">${ic(icon)}</span>${label}</div>
               <div class="text-2xl font-black ${tc} font-mono mt-0.5">${value}</div>
             </div>`).join('')}
@@ -4624,7 +4717,7 @@ html.dark [class~='text-teal-600'] { color: #2dd4bf !important; }
           box.appendChild(e);
         }
         const grid = document.createElement('div');
-        grid.className = 'grid grid-cols-1 lg:grid-cols-2 gap-2';
+        grid.className = 'pc-grid grid grid-cols-1 lg:grid-cols-2 gap-2';
         items.forEach((it, i) => grid.appendChild(createPatientCardElement(it.p || it, i, { note: note ? note(it) : '', overdue: !!(it.p && it.days !== undefined && it.days < 0) })));
         box.appendChild(grid);
         list.appendChild(box);
@@ -4823,10 +4916,10 @@ const totalSurgCount = patients.reduce((acc, p) => acc + (p.surgeries?.length ||
       }
     }
 
-    // Cards: one column on phones, two side by side on laptops.
+    // Cards: one column on phones; with a mouse on a wide screen each is a compact row (see "Laptop density").
     function cardGrid(parent) {
       const g = document.createElement('div');
-      g.className = 'grid grid-cols-1 lg:grid-cols-2 gap-3 items-start';
+      g.className = 'pc-grid grid grid-cols-1 lg:grid-cols-2 gap-3 items-start';
       parent.appendChild(g);
       return g;
     }
@@ -4876,13 +4969,13 @@ const totalSurgCount = patients.reduce((acc, p) => acc + (p.surgeries?.length ||
             <div class="min-w-0">
               <div class="flex items-center gap-2 flex-wrap">
                 <h3 class="text-sm font-black text-white">${escapeHTML(nextPatient.name)}</h3>
-                ${nextPatient.husband ? `<span class="text-rose-200 text-xs font-normal">(زوجها: ${escapeHTML(nextPatient.husband)})</span>` : ''}
+                ${nextPatient.husband ? `<span class="text-white/80 text-xs font-normal">(زوجها: ${escapeHTML(nextPatient.husband)})</span>` : ''}
                 ${nextPatient.isHighRisk ? `<span class="bg-rose-600 text-white text-[10px] px-2 py-0.5 rounded-md font-bold inline-flex items-center gap-1">${ic('siren')} عالي الخطورة</span>` : ''}
               </div>
-              <p class="text-xs text-rose-100 mt-0.5 flex items-center gap-2 flex-wrap">
+              <p class="text-xs text-white/90 mt-0.5 flex items-center gap-2 flex-wrap">
                 <span>الشكوى: <strong class="text-white">${escapeHTML(nextPatient.complaint) || 'فحص ومتابعة'}</strong></span>
                 ${preg && !preg.isFuture ? `<span class="opacity-80 inline-flex items-center gap-1">| ${ic('baby')} ${escapeHTML(preg.monthName)}</span>` : ''}
-                ${nextPatient.phone ? `<span class="font-mono text-rose-200" dir="ltr">${escapeHTML(nextPatient.phone)}</span>` : ''}
+                ${nextPatient.phone ? `<span class="font-mono text-white/80" dir="ltr">${escapeHTML(nextPatient.phone)}</span>` : ''}
               </p>
             </div>
           </div>
@@ -4927,7 +5020,7 @@ const totalSurgCount = patients.reduce((acc, p) => acc + (p.surgeries?.length ||
       else { big = null; small = 'جديدة'; tone = 'bg-amber-50 text-amber-700 border border-amber-200'; }
 
       card.dataset.card = '1';
-      card.className = `bg-white rounded-2xl p-3 shadow-2xs border ${p.isHighRisk ? 'border-red-300' : (isWaiting ? 'border-amber-300' : 'border-slate-200')} space-y-2.5`;
+      card.className = `pc ${isDoctor ? 'pc-row' : ''} bg-white rounded-2xl p-3 shadow-2xs border ${p.isHighRisk ? 'border-red-300' : (isWaiting ? 'border-amber-300' : 'border-slate-200')} space-y-2.5`;
 
       const tel = p.phone ? convertArabicNumerals(p.phone).replace(/[^\d+]/g, '') : '';
       const contactRows = [
@@ -4946,7 +5039,7 @@ const totalSurgCount = patients.reduce((acc, p) => acc + (p.surgeries?.length ||
       ].filter(Boolean);
 
       card.innerHTML = `
-        <div class="flex items-start gap-2.5">
+        <div class="pc-head flex items-start gap-2.5">
           <button type="button" ${isDoctor ? `onclick="openDoctorModal(${jsArg(p.id)})"` : ''} class="min-w-[3.4rem] min-h-[3.4rem] px-1.5 py-1.5 rounded-2xl shrink-0 flex flex-col items-center justify-center gap-1 ${tone}">
             <span class="text-lg font-black font-mono leading-none">${big === null ? ic('sparkles') : escapeHTML(String(big))}</span>
             <span class="text-[10px] font-bold leading-tight opacity-90 whitespace-nowrap">${small}</span>
@@ -4966,10 +5059,10 @@ const totalSurgCount = patients.reduce((acc, p) => acc + (p.surgeries?.length ||
           </div>
         </div>
 
-        ${isWaiting && p.complaint ? `<div class="bg-amber-50 border border-amber-200 rounded-xl px-2.5 py-1.5 text-xs text-amber-950"><strong>شكوى اليوم:</strong> ${escapeHTML(p.complaint)}</div>` : ''}
+        ${isWaiting && p.complaint ? `<div class="pc-wide bg-amber-50 border border-amber-200 rounded-xl px-2.5 py-1.5 text-xs text-amber-950"><strong>شكوى اليوم:</strong> ${escapeHTML(p.complaint)}</div>` : ''}
 
         ${isDoctor ? `
-          <div class="flex gap-1 p-1 bg-slate-100 rounded-xl">
+          <div class="pc-tabs flex gap-1 p-1 bg-slate-100 rounded-xl">
             <button type="button" data-tab-btn="sum" onclick="cardTab(this,'sum')" class="ctab is-on">${ic('layout-list')} ملخص</button>
             <button type="button" data-tab-btn="last" onclick="cardTab(this,'last')" class="ctab">${ic('clipboard-list')} آخر زيارة</button>
             <button type="button" data-tab-btn="contact" onclick="cardTab(this,'contact')" class="ctab">${ic('phone')} تواصل</button>
@@ -4989,20 +5082,20 @@ const totalSurgCount = patients.reduce((acc, p) => acc + (p.surgeries?.length ||
                 ${latest.weight ? `<span>${escapeHTML(latest.weight)} كغ</span>` : ''}
                 ${latest.fee ? `<span class="text-emerald-700 font-bold font-mono">${Number(latest.fee).toLocaleString('en-US')} ل.س</span>` : ''}
               </div>
-              ${latest.rx ? `<div class="bg-amber-50 border border-amber-200 rounded-lg px-2 py-1 text-slate-800 line-clamp-2 whitespace-pre-line">${escapeHTML(latest.rx)}</div>` : ''}
+              ${latest.rx ? `<div title="${escapeHTML(latest.rx)}" class="bg-amber-50 border border-amber-200 rounded-lg px-2 py-1 text-slate-800 line-clamp-2 whitespace-pre-line">${escapeHTML(latest.rx)}</div>` : ''}
             ` : `<div class="text-slate-400">لا توجد زيارات بعد.</div>`}
           </div>
 
           <div data-panel="contact" class="hidden text-xs min-h-[40px] space-y-1.5">
             ${contactRows || `<div class="text-slate-400">لا توجد بيانات تواصل.</div>`}
-            ${p.phone ? `<button type="button" onclick="openWhatsAppModal(${jsArg(p.id)})" class="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 font-bold">${ic('message-circle')} واتساب</button>` : ''}
+            ${p.phone ? `<button type="button" title="واتساب" onclick="openWhatsAppModal(${jsArg(p.id)})" class="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 font-bold">${ic('message-circle')} واتساب</button>` : ''}
           </div>
 
-          <div class="grid grid-cols-2 gap-1.5">
+          <div class="pc-actions grid grid-cols-2 gap-1.5">
             <button onclick="openNewVisitModal(${jsArg(p.id)})" class="h-10 bg-rose-800 hover:bg-rose-900 text-white rounded-xl font-bold text-xs inline-flex items-center justify-center gap-1.5 active:scale-95 transition">${ic('plus')} زيارة جديدة</button>
             <button onclick="openDoctorModal(${jsArg(p.id)})" class="h-10 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-xl font-bold text-xs border border-slate-200 inline-flex items-center justify-center gap-1.5">${ic('folder-open')} الملف</button>
           </div>
-          ${opts.overdue ? `<button onclick="openQuickDelivery(${jsArg(p.id)})" class="w-full h-10 rounded-xl bg-pink-600 hover:bg-pink-700 text-white font-bold text-xs inline-flex items-center justify-center gap-1.5">${ic('clipboard-check')} تسجيل الولادة (قيصرية / طبيعية / مكان آخر)</button>` : ''}
+          ${opts.overdue ? `<button onclick="openQuickDelivery(${jsArg(p.id)})" class="pc-wide w-full h-10 rounded-xl bg-pink-600 hover:bg-pink-700 text-white font-bold text-xs inline-flex items-center justify-center gap-1.5">${ic('clipboard-check')} تسجيل الولادة (قيصرية / طبيعية / مكان آخر)</button>` : ''}
         ` : ''}
       `;
       return card;
@@ -5066,11 +5159,11 @@ const totalSurgCount = patients.reduce((acc, p) => acc + (p.surgeries?.length ||
         const dateSection = document.createElement('div');
         dateSection.className = 'space-y-2.5 pt-2';
         dateSection.innerHTML = `
-          <div class="bg-rose-950 text-white p-2.5 rounded-2xl font-bold text-xs flex justify-between items-center shadow border border-rose-900">
+          <div class="pc-day bg-rose-950 text-white p-2.5 rounded-2xl font-bold text-xs flex justify-between items-center shadow border border-rose-900">
             <span class="inline-flex items-center gap-1.5">${ic('calendar-days')} يوميات تاريخ: ${escapeHTML(dateStr)} (${groupList.length} مريضة)</span>
-            <span class="bg-rose-900 text-rose-200 px-2.5 py-0.5 rounded-xl font-mono">تحصيل اليوم: ${groupDayIncome.toLocaleString('en-US')} ل.س</span>
+            <span class="bg-rose-900 text-white px-2.5 py-0.5 rounded-xl font-mono">تحصيل اليوم: ${groupDayIncome.toLocaleString('en-US')} ل.س</span>
           </div>
-          <div class="space-y-2.5 pr-1 pl-1"></div>
+          <div class="pc-list space-y-2.5 pr-1 pl-1"></div>
         `;
 
         const cardsContainer = dateSection.querySelector('div:last-child');
@@ -6684,7 +6777,7 @@ const totalSurgCount = patients.reduce((acc, p) => acc + (p.surgeries?.length ||
 
       // Filter Chips Bar
       const filterBar = document.createElement('div');
-      filterBar.className = 'bg-white p-2 rounded-2xl border border-slate-200 flex flex-wrap gap-1.5';
+      filterBar.className = 'fl-bar bg-white p-2 rounded-2xl border border-slate-200 flex flex-wrap gap-1.5';
       
       const filterChips = [
         { id: 'all', label: 'الكل' },
@@ -6715,7 +6808,7 @@ const totalSurgCount = patients.reduce((acc, p) => acc + (p.surgeries?.length ||
       // Render Surgery Record Cards
       filtered.forEach((s) => {
         const card = document.createElement('div');
-        card.className = 'bg-white rounded-2xl p-3 shadow-2xs border border-slate-200 space-y-2.5';
+        card.className = 'sc-row bg-white rounded-2xl p-3 shadow-2xs border border-slate-200 space-y-2.5';
         const meta = [
           s.hospital ? [ 'hospital', s.hospital ] : null,
           s.anesthesia ? [ 'syringe', s.anesthesia.replace(/\s*\(.*\)/, '') ] : null,
@@ -6740,7 +6833,7 @@ const totalSurgCount = patients.reduce((acc, p) => acc + (p.surgeries?.length ||
               <summary class="cursor-pointer select-none px-2.5 py-2 font-bold text-slate-700 inline-flex items-center gap-1.5">${ic('file-text')} التقرير والملاحظات</summary>
               <div class="px-2.5 pb-2 space-y-1.5 text-slate-700 leading-relaxed whitespace-pre-line">${s.report ? escapeHTML(s.report) : ''}${s.notes ? `<div class="text-slate-600"><strong>ملاحظات:</strong> ${escapeHTML(s.notes)}</div>` : ''}</div>
             </details>` : ''}
-          <div class="grid grid-cols-3 gap-1.5">
+          <div class="sc-actions grid grid-cols-3 gap-1.5">
             <button onclick="openDoctorModal(${jsArg(s.patient.id)})" class="h-9 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-xl text-xs font-bold border border-slate-200 inline-flex items-center justify-center gap-1">${ic('folder-open')} الملف</button>
             <button onclick="openSurgeryModal(${jsArg(s.patient.id)}, ${jsArg(s.id)})" class="h-9 bg-amber-50 hover:bg-amber-100 text-amber-900 rounded-xl text-xs font-bold border border-amber-200 inline-flex items-center justify-center gap-1">${ic('pencil')} تعديل</button>
             <button onclick="deleteSurgeryRecord(${jsArg(s.patient.id)}, ${jsArg(s.id)})" class="h-9 bg-red-50 hover:bg-red-100 text-red-700 rounded-xl text-xs font-bold border border-red-200 inline-flex items-center justify-center gap-1">${ic('trash-2')} حذف</button>
@@ -6981,7 +7074,7 @@ const totalSurgCount = patients.reduce((acc, p) => acc + (p.surgeries?.length ||
     function backupCardHTML() {
       const last = lastBackupTime();
       const since = last ? Math.floor((Date.now() - last) / 86400000) : null;
-      return `<div class="flex items-center gap-3 bg-white border border-rose-200 rounded-2xl p-3 shadow-2xs">
+      return `<div class="bk-card flex items-center gap-3 bg-white border border-rose-200 rounded-2xl p-3 shadow-2xs">
         <span class="icon-tile w-10 h-10 rounded-xl bg-rose-50 text-rose-700 flex items-center justify-center shrink-0">${ic('shield-check')}</span>
         <div class="min-w-0 flex-1">
           <div class="text-sm font-bold text-slate-900">النسخة الاحتياطية الأسبوعية</div>
