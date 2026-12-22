@@ -558,7 +558,7 @@ html.dark [class~='text-teal-600'] { color: #2dd4bf !important; }
 
       <!-- Secretary Actions Bar -->
       <div id="secretaryNav" class="hidden items-center gap-1 sm:gap-1.5 shrink-0">
-        <button onclick="openSecretaryModal()" class="btn-touch h-9 sm:h-10 px-2.5 sm:px-3 bg-rose-800 text-white hover:bg-rose-900 rounded-xl font-black text-xs shadow-xs flex items-center gap-1">
+        <button onclick="openSecretaryModal()" class="hidden sm:flex btn-touch h-9 sm:h-10 px-2.5 sm:px-3 bg-rose-800 text-white hover:bg-rose-900 rounded-xl font-black text-xs shadow-xs items-center gap-1">
           <span class="text-sm"><i data-lucide="plus"></i></span>
           <span>دور جديد</span>
         </button>
@@ -645,6 +645,11 @@ html.dark [class~='text-teal-600'] { color: #2dd4bf !important; }
       <button onclick="setActiveTab('weekly')" data-tab="weekly" class="bn-btn"><span class="text-xl leading-none"><i data-lucide="wallet"></i></span><span>المالية</span></button>
     </div>
   </nav>
+
+  <!-- Phone (secretary): the main action sits within thumb reach, which leaves the header room for the sync status -->
+  <div id="secretaryPhoneBar" class="hidden sm:hidden fixed inset-x-0 bottom-0 z-30 px-4 pointer-events-none" style="padding-bottom: calc(16px + env(safe-area-inset-bottom));">
+    <button onclick="openSecretaryModal()" class="btn-touch pointer-events-auto w-full h-12 bg-rose-800 text-white hover:bg-rose-900 rounded-xl font-black text-sm shadow-md flex items-center justify-center gap-1.5"><i data-lucide="plus"></i><span>دور جديد</span></button>
+  </div>
 
   <!-- ==================== 4. SECRETARY INTAKE MODAL ==================== -->
   <div id="secretaryModal" class="hidden fixed inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 z-40">
@@ -961,6 +966,9 @@ html.dark [class~='text-teal-600'] { color: #2dd4bf !important; }
         <input type="hidden" id="nvPatientId">
         <input type="hidden" id="nvEditVisitId">
         <input type="hidden" id="nvKind">
+
+        <!-- Warnings from her file, in view while the prescription is written -->
+        <div id="nvWarnings" class="hidden bg-red-50 border border-red-200 rounded-2xl p-2.5 text-xs font-bold text-red-800 space-y-1"></div>
 
         <!-- Kind of visit -->
         <div class="space-y-1.5">
@@ -1650,7 +1658,7 @@ html.dark [class~='text-teal-600'] { color: #2dd4bf !important; }
         <h3 class="text-lg font-black text-slate-900">تقرير المزامنة السحابية</h3>
         <p id="syncReportDetails" class="text-xs text-slate-600 mt-2 font-medium leading-relaxed"></p>
       </div>
-      <div class="bg-emerald-50 border border-emerald-200 p-2.5 rounded-xl text-xs text-emerald-950 font-bold"><i data-lucide="circle-check"></i> كافة بيانات العيادة مؤمنة ومحفوظة بالسحابة</div>
+      <div id="syncReportVerdict" class="p-2.5 rounded-xl text-xs font-bold border"></div>
       <button onclick="closeSyncReportModal()" class="w-full py-2.5 bg-rose-800 hover:bg-rose-900 text-white rounded-xl font-bold text-xs shadow-md transition active:scale-95">
         تم، إغلاق النافذة
       </button>
@@ -1817,6 +1825,12 @@ html.dark [class~='text-teal-600'] { color: #2dd4bf !important; }
       localStorage.setItem(DELETED_IDS_KEY, JSON.stringify([...set]));
     }
 
+    function forgetDeletedId(id) {
+      const set = getDeletedIds();
+      set.delete(id);
+      localStorage.setItem(DELETED_IDS_KEY, JSON.stringify([...set]));
+    }
+
     // --- 3. LEGACY ON-DEVICE COPIES ---
     // Older versions kept every patient in localStorage and IndexedDB: unencrypted, and still there
     // after signing out. Patients now live only in Firestore's own offline cache, which signing out
@@ -1872,6 +1886,14 @@ html.dark [class~='text-teal-600'] { color: #2dd4bf !important; }
       return str.toString()
         .replace(/[\u0660-\u0669]/g, d => d.charCodeAt(0) - 0x0660)
         .replace(/[\u06F0-\u06F9]/g, d => d.charCodeAt(0) - 0x06F0);
+    }
+
+    // Fees as typed: "150,000", "150.000", "١٥٠٬٠٠٠" and "150 000" are all 150000.
+    function parseFee(value) {
+      if (typeof value === 'number') return Math.trunc(value) || 0;
+      const t = convertArabicNumerals(value).replace(/[^\d.,،٬٫]/g, '');
+      if (/^\d{1,3}([.,،٬٫]\d{3})+$/.test(t)) return parseInt(t.replace(/\D/g, ''), 10);
+      return parseInt(t.replace(/[,،٬]/g, ''), 10) || 0;
     }
 
     function normalizeArabic(text) {
@@ -1937,13 +1959,14 @@ html.dark [class~='text-teal-600'] { color: #2dd4bf !important; }
       // Every stored visit is kept, whatever it contains: dropping "empty-looking" ones lost real visits.
       p.visits = p.visits.filter((v) => v && typeof v === 'object');
       p.surgeries = p.surgeries.filter((x) => x && typeof x === 'object');
+      p.surgeries.forEach((x) => { x.type = x.type ? String(x.type) : 'عملية (النوع غير مسجل)'; });
 
       p.visits.forEach((v, idx) => {
         if (!v.id || typeof v.id !== 'string') {
           v.id = 'v_' + (v.date ? v.date.replace(/-/g, '') : 'd') + '_' + idx + '_' + Math.random().toString(36).substr(2, 5);
         }
         if (v.fee !== undefined && v.fee !== null && v.fee !== '') {
-          v.fee = parseInt(convertArabicNumerals(v.fee), 10) || 0;
+          v.fee = parseFee(v.fee);
         } else {
           v.fee = 0;
         }
@@ -2012,7 +2035,8 @@ html.dark [class~='text-teal-600'] { color: #2dd4bf !important; }
       if (toast && toastMsg) {
         toastMsg.innerText = msg;
         toast.classList.remove('translate-y-48');
-        setTimeout(() => toast.classList.add('translate-y-48'), 3500);
+        clearTimeout(toast._hide);
+        toast._hide = setTimeout(() => toast.classList.add('translate-y-48'), 3500);
       }
     }
 
@@ -2049,94 +2073,149 @@ html.dark [class~='text-teal-600'] { color: #2dd4bf !important; }
       return 'id_' + p.id;
     }
 
-    async function cleanDuplicatePatients(isManualClick = false) {
-      const deletedIds = getDeletedIds();
-      patients = patients.filter(p => p && p.id && !deletedIds.has(p.id)).map(normalizePatientObject);
+    // Joins two texts without losing either (allergies, history...).
+    function joinTexts(a, b) {
+      const x = String(a || '').trim(), y = String(b || '').trim();
+      if (!x || !y) return x || y;
+      const nx = normalizeArabic(x), ny = normalizeArabic(y);
+      if (nx.includes(ny)) return x;
+      if (ny.includes(nx)) return y;
+      return x + ' | ' + y;
+    }
 
-      const seen = new Map();
-      const toDeleteFromCloud = [];
-      const cleanList = [];
-      const toUpdateInCloud = [];
+    // Copies everything in "dup" that "primary" lacks. Nothing clinical is dropped: texts are joined,
+    // counters keep the higher value, and a second current pregnancy is folded into the first.
+    function mergePatientInto(primary, dup) {
+      const empty = (v) => v === undefined || v === null || v === '' || v === 'غير محدد' || (Array.isArray(v) && !v.length);
+      const num = (v) => parseInt(convertArabicNumerals(v || '0'), 10) || 0;
+      const extra = [];
 
-      patients.forEach(orig => {
-        const key = getDedupeKey(orig);
-        // Work on copies so that nothing changes unless the doctor confirms the merge.
-        const p = key.startsWith('id_') ? orig : { ...orig, visits: [...(orig.visits || [])], surgeries: [...(orig.surgeries || [])] };
-        if (p !== orig && orig._cloudBase) Object.defineProperty(p, '_cloudBase', { value: orig._cloudBase, writable: true, configurable: true, enumerable: false });
-
-        if (!seen.has(key)) {
-          seen.set(key, p);
-          cleanList.push(p);
-        } else {
-          const primary = seen.get(key);
-          primary.visits = primary.visits || [];
-          primary.surgeries = primary.surgeries || [];
-          
-          if (p.visits && p.visits.length > 0) {
-            p.visits.forEach(pv => {
-              if (!primary.visits.some(v => v.id === pv.id)) {
-                primary.visits.push(pv);
-              }
-            });
-            primary.visits.sort((a, b) => (b.date || '').localeCompare(a.date || '') || ((b.timestamp || 0) - (a.timestamp || 0)));
-          }
-
-          if (p.surgeries && p.surgeries.length > 0) {
-            p.surgeries.forEach(ps => {
-              if (!primary.surgeries.some(s => s.id === ps.id)) {
-                primary.surgeries.push(ps);
-              }
-            });
-          }
-
-          if (p.visitDate === getTodayDateString()) {
-            primary.visitDate = p.visitDate;
-            primary.status = p.status;
-            primary.complaint = p.complaint;
-            primary.queueTimestamp = p.queueTimestamp || Date.now();
-          }
-
-          if (!primary.husband && p.husband) primary.husband = p.husband;
-          if (!primary.phone && p.phone) primary.phone = p.phone;
-          if (!primary.address && p.address) primary.address = p.address;
-          if (!primary.nationalId && p.nationalId) primary.nationalId = p.nationalId;
-          if (!primary.birthYear && p.birthYear) primary.birthYear = p.birthYear;
-
-          toUpdateInCloud.push(primary);
-
-          if (p.id && p.id !== primary.id) toDeleteFromCloud.push(p.id);
+      const pregs = getPregnancies(primary).map((x) => ({ ...x }));
+      const dupPregs = getPregnancies(dup).map((x) => ({ ...x }));
+      const relink = new Map();
+      dupPregs.forEach((x) => {
+        const same = pregs.find((y) => y.id === x.id || (y.lmp && y.lmp === x.lmp) ||
+          (y.status === 'ended' && x.status === 'ended' && y.endDate && y.endDate === x.endDate));
+        if (same) {
+          relink.set(x.id, same.id);
+          // The same pregnancy, already closed in one of the two files, is closed.
+          if (same.status === 'active' && x.status === 'ended') Object.assign(same, { ...x, id: same.id });
+          return;
         }
+        pregs.push(x);
+      });
+      const active = pregs.filter((x) => x.status === 'active').sort((a, b) => (b.lmp || '').localeCompare(a.lmp || ''));
+      active.slice(1).forEach((x) => {
+        relink.set(x.id, active[0].id);
+        extra.push(`آخر دورة في البطاقة المدموجة: ${x.lmp}`);
+        pregs.splice(pregs.indexOf(x), 1);
       });
 
-      if (toDeleteFromCloud.length === 0) {
+      const haveV = new Set((primary.visits || []).map((v) => v.id));
+      primary.visits = (primary.visits || []).concat((dup.visits || []).filter((v) => !haveV.has(v.id)))
+        .map((v) => {
+          let to = v.pregnancyId;
+          for (let i = 0; i < 3 && relink.has(to) && relink.get(to) !== to; i++) to = relink.get(to);
+          return to !== v.pregnancyId ? { ...v, pregnancyId: to } : v;
+        });
+      const haveS = new Set((primary.surgeries || []).map((x) => x.id));
+      primary.surgeries = (primary.surgeries || []).concat((dup.surgeries || []).filter((x) => !haveS.has(x.id)));
+      primary.pregnancies = pregs;
+      primary.lmp = active.length ? (active[0].lmp || '') : '';
+
+      primary.allergies = joinTexts(primary.allergies, dup.allergies);
+      primary.medHistory = joinTexts(primary.medHistory, dup.medHistory);
+      primary.obsNotes = joinTexts(primary.obsNotes, dup.obsNotes);
+      primary.story = joinTexts(primary.story, dup.story);
+      primary.highRiskReason = joinTexts(primary.highRiskReason, dup.highRiskReason);
+      primary.isHighRisk = !!(primary.isHighRisk || dup.isHighRisk);
+      ['g', 'vd', 'cs', 'a'].forEach((k) => { if (num(dup[k]) > num(primary[k])) primary[k] = dup[k]; });
+      if (Array.isArray(dup.externalCare) && dup.externalCare.length) primary.externalCare = (primary.externalCare || []).concat(dup.externalCare);
+      if (!empty(primary.blood) && !empty(dup.blood) && primary.blood !== dup.blood) extra.push(`زمرة الدم في البطاقة المدموجة: ${dup.blood}`);
+      const numbers = [primary.phone, primary.phone2, primary.husbandPhone];
+      [dup.phone, dup.phone2].filter((x) => x && !numbers.includes(x)).forEach((x) => {
+        if (!primary.phone) primary.phone = x;
+        else if (!primary.phone2) primary.phone2 = x;
+        else extra.push(`هاتف آخر: ${x}`);
+        numbers.push(x);
+      });
+      if (extra.length) primary.obsNotes = joinTexts(primary.obsNotes, extra.join(' | '));
+
+      const today = getTodayDateString();
+      if (dup.visitDate === today && primary.visitDate !== today) {
+        ['visitDate', 'status', 'complaint', 'queueTimestamp'].forEach((k) => { primary[k] = dup[k]; });
+        if (!primary.queueTimestamp) primary.queueTimestamp = Date.now();
+      } else if ((dup.visitDate || '') > (primary.visitDate || '')) primary.visitDate = dup.visitDate;
+
+      // Whatever other field the first file leaves empty.
+      Object.keys(dup).forEach((k) => {
+        if (['id', 'visits', 'surgeries', 'pregnancies', 'lmp', 'phone', 'phone2', 'photos', 'dynamicQueueNumber', 'schemaVersion', 'legacyVisits', 'legacySurgeries', 'migratedAt'].includes(k)) return;
+        if (empty(primary[k]) && !empty(dup[k])) primary[k] = dup[k];
+      });
+      normalizePatientObject(primary);
+      if (primary.visits.length) applyLatestVisitFields(primary);
+    }
+
+    // The profile repeats a few values of the newest visit; keeps them in step after a change.
+    function applyLatestVisitFields(p) {
+      const latest = (p.visits || [])[0] || {};
+      if (!(p.status === 'waiting' && p.visitDate === getTodayDateString())) p.fee = latest.fee || 0;
+      ['bp', 'weight', 'ultrasound', 'rx', 'nextVisitDate'].forEach((k) => { p[k] = latest[k] || ''; });
+    }
+
+    async function cleanDuplicatePatients(isManualClick = false) {
+      const deletedIds = getDeletedIds();
+      const groups = new Map();
+      patients.filter((p) => p && p.id && !deletedIds.has(p.id)).forEach((p) => {
+        const key = getDedupeKey(p);
+        if (key.startsWith('id_')) return;
+        groups.set(key, (groups.get(key) || []).concat(p));
+      });
+      const dupGroups = [...groups.values()].filter((g) => g.length > 1);
+      const total = dupGroups.reduce((n, g) => n + g.length - 1, 0);
+
+      if (!total) {
         if (isManualClick) alert('لا توجد بطاقات مكررة (نفس الرقم الوطني).');
         return;
       }
+      if (!isManualClick) return;
 
       // Show exactly which cards would be merged; never merge without the doctor seeing them.
-      const pairs = patients.filter((p) => toDeleteFromCloud.includes(p.id)).slice(0, 15)
-        .map((p) => `• ${p.name || '—'} ← ${(seen.get(getDedupeKey(p)) || {}).name || '—'} (رقم وطني ${p.nationalId})`).join('\n');
-      const shouldProceed = isManualClick &&
-        confirm(`تم العثور على ${toDeleteFromCloud.length} بطاقة لها نفس الرقم الوطني:\n${pairs}\n\nدمجها في بطاقة واحدة لكل مريضة؟`);
+      const pairs = dupGroups.flatMap((g) => g.slice(1).map((p) => `• ${p.name || '—'} ← ${g[0].name || '—'} (رقم وطني ${p.nationalId})`)).slice(0, 15).join('\n');
+      if (!confirm(`تم العثور على ${total} بطاقة لها نفس الرقم الوطني:\n${pairs}\n\nدمجها في بطاقة واحدة لكل مريضة؟`)) return;
+      if (!db || recordStorageMode() !== 'records') { alert('الدمج يحتاج اتصالاً بالإنترنت. أعيدي المحاولة بعد اكتمال المزامنة.'); return; }
 
-      if (!shouldProceed) return;
-      if (shouldProceed) {
-        toDeleteFromCloud.forEach(addDeletedId);
-        patients = cleanList;
-        notifyDataChanged();
-
-        if (db) {
-          toDeleteFromCloud.forEach(async (delId) => {
-            try { await deletePatientFromCloud(delId); } catch (err) { console.warn('Cloud merge delete note:', err); }
-          });
-
-          toUpdateInCloud.forEach(async (primaryP) => {
-            try { await syncPatientToCloud(primaryP); } catch (err) {}
-          });
+      showRealtimeToast('جاري دمج البطاقات...');
+      let merged = 0, failed = 0;
+      for (const group of dupGroups) {
+        for (const other of group.slice(1)) {
+          const keep = patients.find((p) => p.id === group[0].id);
+          const dup = patients.find((p) => p.id === other.id);
+          if (!keep || !dup) { failed++; continue; }
+          try {
+            // Order matters: the second file is deleted only after the server has confirmed that the
+            // first one holds everything, photos included.
+            const photoDocs = await db.collection('patients').doc(dup.id).collection('photos').get({ source: 'server' });
+            for (const d of photoDocs.docs) {
+              if (!(keep.visits || []).some((v) => v.id === d.id)) await db.collection('patients').doc(keep.id).collection('photos').doc(d.id).set(d.data());
+            }
+            const copy = { ...keep, visits: [...(keep.visits || [])], surgeries: [...(keep.surgeries || [])] };
+            if (keep._cloudBase) Object.defineProperty(copy, '_cloudBase', { value: keep._cloudBase, writable: true, configurable: true, enumerable: false });
+            mergePatientInto(copy, dup);
+            if (await syncPatientToCloud(copy, { silent: true }) !== true) { failed++; continue; }
+            const idx = patients.findIndex((p) => p.id === copy.id);
+            if (idx >= 0) patients[idx] = copy;
+            if (await removePatient(dup.id) === false) { failed++; continue; }
+            merged++;
+          } catch (err) {
+            console.warn('Merge note:', err);
+            failed++;
+          }
         }
-
-        if (isManualClick) alert(`تم دمج ${toDeleteFromCloud.length} بطاقة مكررة بنجاح!`);
       }
+      notifyDataChanged();
+      alert(failed ? `تم دمج ${merged} بطاقة، وتعذر دمج ${failed}. لم تُحذف أي بطاقة لم يكتمل دمجها. أعيدي المحاولة مع اتصال جيد.`
+        : `تم دمج ${merged} بطاقة مكررة بنجاح!`);
     }
 
     // --- 8. CLOUD SYNC & RECOVERY ---
@@ -2150,6 +2229,8 @@ html.dark [class~='text-teal-600'] { color: #2dd4bf !important; }
       const deletedIds = getDeletedIds();
       patients = patients.filter(p => p && p.id && !deletedIds.has(p.id));
 
+      // Saves the server refused earlier: those edits are gone and must be typed again.
+      const rejected = patients.filter((p) => failedSyncIds.has(p.id)).map((p) => p.name || '—');
       let successCount = 0;
       let failCount = 0;
       let queuedCount = 0;
@@ -2157,28 +2238,36 @@ html.dark [class~='text-teal-600'] { color: #2dd4bf !important; }
       for (const p of patients) {
         const r = await syncPatientToCloud(p, { silent: true });
         if (r === 'queued') queuedCount++;
-        else if (r) successCount++;
+        else if (r) { successCount++; failedSyncIds.delete(p.id); }
         else failCount++;
       }
 
       if (currentRole === 'doctor') {
         try {
-          await db.collection('settings').doc('drugs').set({
+          // Offline this never resolves, so don't let it hold back the report.
+          await Promise.race([db.collection('settings').doc('drugs').set({
             list: cleanObjectForFirestore(drugs),
             updatedAt: Date.now()
-          });
+          }), new Promise((r) => setTimeout(r, navigator.onLine === false ? 300 : 6000))]);
         } catch (e) {
           console.warn("Drugs cloud sync error:", e);
         }
       }
 
       updateSyncStatus();
+      const verdict = document.getElementById('syncReportVerdict');
+      const state = failCount > 0 || rejected.length > 0 ? 'bad' : (queuedCount > 0 || navigator.onLine === false ? 'wait' : 'ok');
+      verdict.className = 'p-2.5 rounded-xl text-xs font-bold border ' + ({
+        ok: 'bg-emerald-50 border-emerald-200 text-emerald-900', wait: 'bg-amber-50 border-amber-200 text-amber-900', bad: 'bg-red-50 border-red-200 text-red-900' })[state];
+      verdict.innerHTML = state === 'ok' ? `${ic('circle-check')} كافة بيانات العيادة محفوظة في السحابة`
+        : (state === 'wait' ? `${ic('hourglass')} لا يوجد إنترنت الآن. التعديلات محفوظة على الجهاز وستُرفع عند عودته.`
+          : `${ic('triangle-alert')} ${failCount > 0 ? 'بعض الملفات لم تُحفظ في السحابة. ' : ''}${rejected.length ? 'رُفض آخر تعديل على: ' + escapeHTML(rejected.slice(0, 10).join('، ')) + '. أعيدي إدخاله.' : ''}`);
 
       document.getElementById('syncReportDetails').innerHTML = `
         تم فحص <strong class="text-rose-950">${patients.length}</strong> ملف مريضة.<br>
         تأكد وصول <strong class="text-emerald-700">${successCount}</strong> ملف إلى السحابة.<br>
         ${queuedCount > 0 ? `<span class="text-amber-700 font-bold">${queuedCount} ملف محفوظ على الجهاز بانتظار الإنترنت.</span><br>` : ''}
-        ${failCount > 0 ? `<span class="text-rose-600 font-bold">تعذر رفع ${failCount} ملف.</span>` : (queuedCount === 0 ? `<span class="text-slate-500 text-[11px]">نسبة النجاح: 100%</span>` : '')}
+        ${failCount > 0 ? `<span class="text-rose-600 font-bold">تعذر رفع ${failCount} ملف.</span>` : ''}
       `;
       document.getElementById('syncReportModal').classList.remove('hidden');
     }
@@ -2240,10 +2329,11 @@ html.dark [class~='text-teal-600'] { color: #2dd4bf !important; }
     function checkHighBloodPressure(bpStr) {
       if (!bpStr) return false;
       const clean = convertArabicNumerals(bpStr.toString().trim());
-      const match = clean.match(/(\d{2,3})[\s\/\-](\d{2,3})/);
+      // Accepts mmHg (140/95, "140 / 95") and the short cmHg form (14/9, 14.5/9.5).
+      const match = clean.match(/(\d{2,3}(?:[.,٫]\d)?)\s*[\s\/\\\-]\s*(\d{1,3}(?:[.,٫]\d)?)/);
       if (!match) return false;
-      let sys = parseInt(match[1], 10);
-      let dia = parseInt(match[2], 10);
+      let sys = parseFloat(match[1].replace(/[,٫]/, '.'));
+      let dia = parseFloat(match[2].replace(/[,٫]/, '.'));
       if (sys < 30) sys = sys * 10;
       if (dia < 20) dia = dia * 10;
       return (sys >= 140 || dia >= 90);
@@ -2342,6 +2432,12 @@ html.dark [class~='text-teal-600'] { color: #2dd4bf !important; }
     function handleSecretaryLiveSearch(typedText) {
       const dropdown = document.getElementById('secSuggestionsDropdown');
       const q = normalizeArabic(typedText);
+      // The name no longer matches the linked file: it may be another woman, so drop the link.
+      const linkedId = document.getElementById('secSelectedPatientId').value;
+      if (linkedId) {
+        const linked = patients.find((p) => p.id === linkedId);
+        if (!linked || normalizeArabic(linked.name) !== q) unlinkSecretaryPatient();
+      }
 
       if (!q || q.length < 2) {
         dropdown.classList.add('hidden');
@@ -2408,9 +2504,23 @@ html.dark [class~='text-teal-600'] { color: #2dd4bf !important; }
       document.getElementById('secComplaint').focus();
     }
 
-    function resetSecSelection() {
+    const SEC_LINKED_FIELDS = { secHusband: 'husband', secNationalId: 'nationalId', secBirthYear: 'birthYear', secPhone: 'phone', secAddress: 'address' };
+
+    // Undoes a link: also clears what was filled in from that file, so one woman's national ID or
+    // phone is never saved for another. Anything typed by hand stays.
+    function unlinkSecretaryPatient() {
+      const linked = patients.find((p) => p.id === document.getElementById('secSelectedPatientId').value);
+      if (linked) Object.keys(SEC_LINKED_FIELDS).forEach((id) => {
+        const el = document.getElementById(id);
+        if (el.value === String(linked[SEC_LINKED_FIELDS[id]] || '')) el.value = '';
+      });
       document.getElementById('secSelectedPatientId').value = '';
       document.getElementById('secExistingMatchBanner').classList.add('hidden');
+      updateSecAgePreview();
+    }
+
+    function resetSecSelection() {
+      unlinkSecretaryPatient();
       document.getElementById('secName').value = '';
       document.getElementById('secName').focus();
     }
@@ -2449,6 +2559,8 @@ html.dark [class~='text-teal-600'] { color: #2dd4bf !important; }
       return null;
     }
 
+    const SAVE_REJECTED_MSG = 'لم يُحفظ التسجيل في السحابة. أعيدي المحاولة، وإن تكرر ذلك أبلغي الطبيبة.';
+
     async function handleSecretarySubmit(e) {
       e.preventDefault();
       const submitBtn = document.getElementById('secSubmitBtn');
@@ -2466,7 +2578,9 @@ html.dark [class~='text-teal-600'] { color: #2dd4bf !important; }
       const address = document.getElementById('secAddress').value.trim();
       const complaint = document.getElementById('secComplaint').value.trim();
 
-      if (phone && !isValidSmartPhone(phone)) {
+      // A number already stored in her file is accepted as it is.
+      const linkedFile = selectedId ? patients.find((p) => p.id === selectedId) : null;
+      if (phone && !(linkedFile && phone === convertArabicNumerals(linkedFile.phone || '').trim()) && !isValidSmartPhone(phone)) {
         alert('يرجى كتابة رقم هاتف صالح (موبايل يبدأ بـ 09، أرضي يبدأ بـ 0 ورمز المحافظة، أو دولي يبدأ بـ + أو 00)');
         if (submitBtn) { submitBtn.disabled = false; submitBtn.innerText = 'إعطاء دور وتسجيل'; }
         return;
@@ -2519,8 +2633,8 @@ html.dark [class~='text-teal-600'] { color: #2dd4bf !important; }
         if (phone && !targetPatient.phone) targetPatient.phone = phone;
 
         notifyDataChanged();
-        await syncPatientToCloud(targetPatient);
-        alert(`تم استدعاء ملف المريضة وإدراجها في دور اليوم!\nالمريضة: ${name}`);
+        const sent = await syncPatientToCloud(targetPatient);
+        alert(sent === false ? SAVE_REJECTED_MSG : `تم استدعاء ملف المريضة وإدراجها في دور اليوم!\nالمريضة: ${targetPatient.name}`);
       } else {
         const localDocId = 'pat_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5);
 
@@ -2559,8 +2673,8 @@ html.dark [class~='text-teal-600'] { color: #2dd4bf !important; }
 
         patients.unshift(newPatient);
         notifyDataChanged();
-        await syncPatientToCloud(newPatient);
-        alert(`تم تسجيل مريضة جديدة في دور اليوم بنجاح!\nالمريضة: ${name}`);
+        const sent = await syncPatientToCloud(newPatient);
+        alert(sent === false ? SAVE_REJECTED_MSG : `تم تسجيل مريضة جديدة في دور اليوم بنجاح!\nالمريضة: ${name}`);
       }
 
       document.getElementById('secFormElement').reset();
@@ -2626,8 +2740,8 @@ html.dark [class~='text-teal-600'] { color: #2dd4bf !important; }
         matched.visits.push(pastVisitRecord);
         matched.visits.sort((a, b) => (b.date || '').localeCompare(a.date || '') || ((b.timestamp || 0) - (a.timestamp || 0)));
         notifyDataChanged();
-        await syncPatientToCloud(matched);
-        alert(`تم توثيق الزيارة المؤرخة (${dateVal}) في ملف المريضة (${name}) بنجاح!`);
+        const sent = await syncPatientToCloud(matched);
+        alert(sent === false ? SAVE_REJECTED_MSG : `تم توثيق الزيارة المؤرخة (${dateVal}) في ملف المريضة (${matched.name}) بنجاح!`);
       } else {
         const localDocId = 'pat_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5);
         const dateParts = dateVal.split('-');
@@ -2667,8 +2781,8 @@ html.dark [class~='text-teal-600'] { color: #2dd4bf !important; }
 
         patients.push(archivedPatient);
         notifyDataChanged();
-        await syncPatientToCloud(archivedPatient);
-        alert(`تم أرشفة المريضة (${name}) بنجاح!`);
+        const sent = await syncPatientToCloud(archivedPatient);
+        alert(sent === false ? SAVE_REJECTED_MSG : `تم أرشفة المريضة (${name}) بنجاح!`);
       }
 
       closeBackdateModal();
@@ -2729,6 +2843,7 @@ html.dark [class~='text-teal-600'] { color: #2dd4bf !important; }
       document.getElementById('pMedicalHistory').value = p.medHistory || '';
       document.getElementById('pAllergies').value = p.allergies || '';
       updateModalPregnancyPreview();
+      staticFormOpened = staticFormValues();
 
       document.getElementById('staticProfileForm').classList.add('hidden');
       document.getElementById('accordionArrow').style.transform = 'rotate(0deg)';
@@ -2745,31 +2860,34 @@ html.dark [class~='text-teal-600'] { color: #2dd4bf !important; }
       document.getElementById('doctorModal').classList.add('hidden');
     }
 
+    const STATIC_FIELDS = {
+      pName: 'name', pHusband: 'husband', pNationalId: 'nationalId', pPhone: 'phone', pBirthYear: 'birthYear', pAddress: 'address',
+      pMotherName: 'motherName', pPhone2: 'phone2', pHusbandPhone: 'husbandPhone', pBlood: 'blood', pG: 'g', pVD: 'vd', pCS: 'cs', pA: 'a',
+      pObsNotes: 'obsNotes', pLMP: 'lmp', pIsHighRisk: 'isHighRisk', pHighRiskReason: 'highRiskReason', pMedicalHistory: 'medHistory', pAllergies: 'allergies'
+    };
+    const STATIC_NUMERIC = new Set(['pNationalId', 'pPhone', 'pBirthYear', 'pPhone2', 'pHusbandPhone', 'pG', 'pVD', 'pCS', 'pA']);
+    let staticFormOpened = {};
+    function staticFormValues() {
+      const out = {};
+      Object.keys(STATIC_FIELDS).forEach((id) => {
+        const el = document.getElementById(id);
+        out[id] = el.type === 'checkbox' ? el.checked : (STATIC_NUMERIC.has(id) ? convertArabicNumerals(el.value) : el.value).trim();
+      });
+      return out;
+    }
+
     async function handleSaveStaticProfile(e) {
       e.preventDefault();
       if (!activeArchivePatient) return;
-      const p = activeArchivePatient;
+      const p = patients.find((x) => x.id === activeArchivePatient.id) || activeArchivePatient;
 
-      p.name = document.getElementById('pName').value.trim();
-      p.husband = document.getElementById('pHusband').value.trim();
-      p.nationalId = convertArabicNumerals(document.getElementById('pNationalId').value.trim());
-      p.phone = convertArabicNumerals(document.getElementById('pPhone').value.trim());
-      p.birthYear = convertArabicNumerals(document.getElementById('pBirthYear').value.trim());
-      p.address = document.getElementById('pAddress').value.trim();
-      p.motherName = document.getElementById('pMotherName').value.trim();
-      p.phone2 = convertArabicNumerals(document.getElementById('pPhone2').value.trim());
-      p.husbandPhone = convertArabicNumerals(document.getElementById('pHusbandPhone').value.trim());
-      p.blood = document.getElementById('pBlood').value;
-      p.g = convertArabicNumerals(document.getElementById('pG').value);
-      p.vd = convertArabicNumerals(document.getElementById('pVD').value);
-      p.cs = convertArabicNumerals(document.getElementById('pCS').value);
-      p.a = convertArabicNumerals(document.getElementById('pA').value);
-      p.obsNotes = document.getElementById('pObsNotes').value;
-      p.lmp = document.getElementById('pLMP').value;
-      p.isHighRisk = document.getElementById('pIsHighRisk').checked;
-      p.highRiskReason = p.isHighRisk ? document.getElementById('pHighRiskReason').value.trim() : '';
-      p.medHistory = document.getElementById('pMedicalHistory').value;
-      p.allergies = document.getElementById('pAllergies').value;
+      // Only what was changed in this form is saved. Another device may have updated the other
+      // fields while the form was open, and its values must stay.
+      const now = staticFormValues();
+      Object.keys(STATIC_FIELDS).forEach((id) => {
+        if (now[id] !== staticFormOpened[id]) p[STATIC_FIELDS[id]] = now[id];
+      });
+      if (!p.isHighRisk) p.highRiskReason = '';
 
       notifyDataChanged();
       await syncPatientToCloud(p);
@@ -2827,8 +2945,12 @@ html.dark [class~='text-teal-600'] { color: #2dd4bf !important; }
     }
 
     function getPregnancies(p) {
-      if (!Array.isArray(p.pregnancies)) p.pregnancies = buildPregnanciesFromHistory(p);
-      return p.pregnancies;
+      if (Array.isArray(p.pregnancies)) return p.pregnancies;
+      if (currentRole === 'doctor') { p.pregnancies = buildPregnanciesFromHistory(p); return p.pregnancies; }
+      // Pregnancies are written by the doctor only. On the secretary's device the list is for display:
+      // kept in a hidden property, so it never becomes part of a save (the server would reject it).
+      if (!p._derivedPregnancies) Object.defineProperty(p, '_derivedPregnancies', { value: buildPregnanciesFromHistory(p), configurable: true, enumerable: false });
+      return p._derivedPregnancies;
     }
 
     function activePregnancy(p) {
@@ -2843,21 +2965,40 @@ html.dark [class~='text-teal-600'] { color: #2dd4bf !important; }
 
     // Used by pregnancy visits: returns the pregnancy the visit belongs to, starting one if needed.
     function ensureActivePregnancy(p, lmp, visitDate, isNewestVisit) {
+      // A visit made during a pregnancy that has since ended belongs to that one.
+      const past = getPregnancies(p).find((x) => {
+        if (x.status !== 'ended' || !x.endDate || visitDate > x.endDate) return false;
+        if (x.lmp) return visitDate >= x.lmp;
+        const span = daysBetween(lmp, x.endDate);
+        return span !== null && span >= 0 && span <= 322;
+      });
+      if (past) return past;
       let preg = activePregnancy(p);
       if (preg) {
+        if (!isNewestVisit && preg.lmp && visitDate < preg.lmp) return null;   // older than this pregnancy
         if (lmp && lmp !== preg.lmp && isNewestVisit) { preg.lmp = lmp; p.lmp = lmp; }
         return preg;
       }
-      if (!lmp || !gestationalAgeAt(lmp, visitDate)) return null;
+      // Start one only if she is still pregnant today: not from an old visit, nor from an LMP whose
+      // pregnancy is already closed.
+      if (!lmp || !gestationalAgeAt(lmp, visitDate) || !gestationalAgeAt(lmp, getTodayDateString())) return null;
+      if (getPregnancies(p).some((x) => x.status === 'ended' && x.endDate && x.endDate >= lmp)) return null;
       preg = { id: 'preg_' + Date.now(), lmp, status: 'active', createdAt: Date.now() };
       getPregnancies(p).push(preg);
       p.lmp = lmp;
       return preg;
     }
 
+    // An operation dated before the current pregnancy began belongs to an earlier one.
+    function endsCurrentPregnancy(p, date) {
+      const active = activePregnancy(p);
+      return !!active && !(active.lmp && date < active.lmp);
+    }
+
     // Closes the current pregnancy (or records an ended one) and, if asked, updates G/P/A once.
     function endPregnancy(p, { outcome, date, surgeryId = null, baby = null, notes = '' }, updateGpa) {
-      let preg = activePregnancy(p);
+      const current = activePregnancy(p);
+      let preg = endsCurrentPregnancy(p, date) ? current : null;
       if (!preg) {
         const from = addDaysIso(date, -300);
         const lmp = (p.visits || []).map((v) => v.lmp).filter((l) => l && l >= from && l <= date).sort().pop() || '';
@@ -2865,7 +3006,7 @@ html.dark [class~='text-teal-600'] { color: #2dd4bf !important; }
         getPregnancies(p).push(preg);
       }
       Object.assign(preg, { status: 'ended', outcome, endDate: date, surgeryId, baby, notes });
-      p.lmp = '';
+      if (!current || preg === current) p.lmp = '';
       if (updateGpa) {
         const n = (x) => parseInt(convertArabicNumerals(x || '0'), 10) || 0;
         p.g = String(n(p.g) + 1);
@@ -2874,6 +3015,14 @@ html.dark [class~='text-teal-600'] { color: #2dd4bf !important; }
         else if (outcome === 'miscarriage' || outcome === 'ectopic') p.a = String(n(p.a) + 1);
       }
       return preg;
+    }
+
+    // The end of the current pregnancy can't be in the future or before it began.
+    function pregnancyEndDateError(p, date) {
+      if (date > getTodayDateString()) return 'التاريخ في المستقبل. تحققي منه.';
+      const active = activePregnancy(p);
+      if (active && active.lmp && date < active.lmp) return `التاريخ أقدم من بداية الحمل الحالي (آخر دورة ${active.lmp}). لتوثيق ولادة أو عملية سابقة استخدمي زر «عملية أو ولادة».`;
+      return '';
     }
 
     // --- Pregnancy modal ---
@@ -2958,6 +3107,8 @@ html.dark [class~='text-teal-600'] { color: #2dd4bf !important; }
         const outcome = document.getElementById('pregOutcome').value;
         if (!outcome) { alert('اختاري كيف انتهى الحمل'); return; }
         const date = document.getElementById('pregEndDate').value || getTodayDateString();
+        const dateError = pregnancyEndDateError(p, date);
+        if (dateError) { alert(dateError); return; }
         const elseType = outcome === 'elsewhere' ? document.getElementById('pregElseType').value : '';
         const preg = endPregnancy(p, { outcome, date, notes: document.getElementById('pregNotes').value.trim() }, true);
         if (outcome === 'elsewhere') {
@@ -2990,8 +3141,10 @@ html.dark [class~='text-teal-600'] { color: #2dd4bf !important; }
       let html = '';
       if (active) {
         const ga = gestationalAgeAt(active.lmp, getTodayDateString());
-        const weeks = ga ? parseInt(ga, 10) : 0;
-        const tri = weeks < 14 ? 'الثلث الأول' : (weeks < 28 ? 'الثلث الثاني' : 'الثلث الثالث');
+        // Past 46 weeks there is no gestational age any more: the pregnancy was never closed.
+        const openDays = daysBetween(active.lmp, getTodayDateString()) || 0;
+        const weeks = Math.max(0, Math.floor(openDays / 7));
+        const tri = weeks >= 42 ? (ga ? 'حمل مديد' : 'لم يُغلق هذا الحمل') : weeks >= 40 ? 'تجاوزت الموعد' : weeks < 14 ? 'الثلث الأول' : (weeks < 28 ? 'الثلث الثاني' : 'الثلث الثالث');
         const visits = pregnancyVisits(p, active);
         const last = visits[0];
         const overdue = weeks >= 41;
@@ -3004,7 +3157,7 @@ html.dark [class~='text-teal-600'] { color: #2dd4bf !important; }
             </span>
           </div>
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
-            <div class="bg-white rounded-xl p-2 text-center border border-pink-100"><div class="text-[10px] text-slate-500 font-bold">عمر الحمل</div><div class="font-black text-pink-900 text-base" dir="ltr">${escapeHTML(ga || '—')}</div><div class="text-[10px] text-slate-500">${tri}</div></div>
+            <div class="bg-white rounded-xl p-2 text-center border border-pink-100"><div class="text-[10px] text-slate-500 font-bold">عمر الحمل</div><div class="font-black text-pink-900 text-base" dir="ltr">${escapeHTML(ga || (weeks > 46 ? '> 46' : '—'))}</div><div class="text-[10px] ${overdue ? 'text-red-700 font-bold' : 'text-slate-500'}">${tri}</div></div>
             <div class="bg-white rounded-xl p-2 text-center border border-pink-100"><div class="text-[10px] text-slate-500 font-bold">موعد الولادة</div><div class="font-black ${overdue ? 'text-red-700' : 'text-pink-900'} font-mono">${escapeHTML(addDaysIso(active.lmp, 280))}</div></div>
             <div class="bg-white rounded-xl p-2 text-center border border-pink-100"><div class="text-[10px] text-slate-500 font-bold">زيارات الحمل</div><div class="font-black text-pink-900 text-base">${visits.length}</div></div>
             <div class="bg-white rounded-xl p-2 text-center border border-pink-100"><div class="text-[10px] text-slate-500 font-bold">آخر ضغط / وزن</div><div class="font-black text-slate-800" dir="ltr">${escapeHTML((last && last.bp) || '—')} / ${escapeHTML((last && last.weight) || '—')}</div></div>
@@ -3257,16 +3410,14 @@ html.dark [class~='text-teal-600'] { color: #2dd4bf !important; }
       if (!p || !p.visits) return;
 
       p.visits = p.visits.filter(v => v.id !== visitId);
-      if (p.visits.length > 0) {
-        p.visitDate = p.visits[0].date;
-        p.fee = p.visits[0].fee;
-      } else {
-        p.fee = 0;
-      }
+      // A patient waiting today keeps her place in the queue.
+      const waitingToday = p.status === 'waiting' && p.visitDate === getTodayDateString();
+      if (!waitingToday && p.visits.length > 0 && p.visits[0].date) p.visitDate = p.visits[0].date;
+      applyLatestVisitFields(p);
 
       notifyDataChanged();
       await syncPatientToCloud(p);
-      renderArchiveVisitsTimeline(p);
+      if (activeArchivePatient && activeArchivePatient.id === p.id) { renderPatientFacts(p); renderArchiveVisitsTimeline(p); }
       showRealtimeToast('تم حذف الزيارة بنجاح');
     }
 
@@ -3585,6 +3736,14 @@ html.dark [class~='text-teal-600'] { color: #2dd4bf !important; }
       document.getElementById('btnSaveNewVisitText').textContent = v ? 'حفظ التعديلات' : 'حفظ الزيارة';
       document.getElementById('nvPatientTitle').innerText = `المريضة: ${p.name} ${p.husband ? `(زوجها: ${p.husband})` : ''}`;
 
+      const warn = [
+        (p.allergies || '').trim() ? `${ic('triangle-alert')} تحسس: ${escapeHTML(p.allergies)}` : '',
+        p.isHighRisk ? `${ic('siren')} حمل عالي الخطورة${p.highRiskReason ? ': ' + escapeHTML(p.highRiskReason) : ''}` : ''
+      ].filter(Boolean);
+      const warnBox = document.getElementById('nvWarnings');
+      warnBox.innerHTML = warn.map((w) => `<div>${w}</div>`).join('');
+      warnBox.classList.toggle('hidden', !warn.length);
+
       document.getElementById('nvDate').value = v ? (v.date || getTodayDateString()) : getTodayDateString();
       document.getElementById('nvComplaint').value = v ? (v.complaint === 'فحص ومتابعة' ? '' : (v.complaint || '')) : (p.status === 'waiting' ? (p.complaint || '') : '');
       document.getElementById('nvDiagnosis').value = v ? (v.diagnosis || '') : '';
@@ -3608,7 +3767,7 @@ html.dark [class~='text-teal-600'] { color: #2dd4bf !important; }
       document.getElementById('nvUltrasound').value = v ? (v.ultrasound || '') : '';
       document.getElementById('nvRx').value = v ? (v.rx || '') : '';
       document.getElementById('pNextVisitDate').value = v ? (v.nextVisitDate || '') : '';
-      document.getElementById('bpWarningText').classList.add('hidden');
+      checkBPWarning(document.getElementById('nvBP'));
       document.getElementById('nvLabsDetails').open = !!(v && hasLabs(v.labs));
       renderLabInputs(v && v.labs ? v.labs : {});
 
@@ -3655,7 +3814,6 @@ html.dark [class~='text-teal-600'] { color: #2dd4bf !important; }
       if (btnSave) btnSave.disabled = true;
 
       const val = (id) => document.getElementById(id).value.trim();
-      const rawFee = convertArabicNumerals(val('nvFee'));
       const visitDate = val('nvDate') || getTodayDateString();
       const kind = document.getElementById('nvKind').value || 'gyn';
       const lmpVal = kind === 'anc' ? val('nvLMP') : (old ? (old.lmp || '') : '');
@@ -3689,7 +3847,7 @@ html.dark [class~='text-teal-600'] { color: #2dd4bf !important; }
         diagnosis: val('nvDiagnosis'),
         bp: convertArabicNumerals(val('nvBP')),
         weight: convertArabicNumerals(val('nvWeight')).replace(/[٫،,]/g, '.'),
-        fee: rawFee !== '' ? (parseInt(rawFee, 10) || 0) : 0,
+        fee: parseFee(val('nvFee')),
         ultrasound: val('nvUltrasound'),
         rx: val('nvRx'),
         nextVisitDate: document.getElementById('pNextVisitDate').value,
@@ -3837,7 +3995,7 @@ html.dark [class~='text-teal-600'] { color: #2dd4bf !important; }
 
       const patientId = document.getElementById('surgPatientId').value;
       const p = patients.find(item => item.id === patientId);
-      if (!p) return;
+      if (!p) { if (saveBtn) saveBtn.disabled = false; return; }
 
       const rawType = document.getElementById('surgTypeSelect').value;
       const type = (rawType === 'أخرى') ? (document.getElementById('surgCustomType').value.trim() || 'عملية جراحية') : rawType;
@@ -3876,12 +4034,17 @@ html.dark [class~='text-teal-600'] { color: #2dd4bf !important; }
 
       const outcome = surgeryOutcome(type);
       const baby = surgeryRecord.babyGender ? { gender: surgeryRecord.babyGender, weight: surgeryRecord.babyWeight || '', status: surgeryRecord.babyStatus || '' } : null;
+      let closesCurrent = false;
       const linked = getPregnancies(p).find((x) => x.surgeryId === surgeryRecord.id);
       if (linked) {
         // Editing: keep the linked pregnancy in step, but never count G/P/A again.
         if (outcome) Object.assign(linked, { outcome, endDate: surgDate, baby });
       } else if (outcome && !old) {
-        endPregnancy(p, { outcome, date: surgDate, surgeryId: surgeryRecord.id, baby }, true);
+        closesCurrent = endsCurrentPregnancy(p, surgDate);
+        // An old operation may already be counted in the history typed when her file was opened.
+        const addToGpa = closesCurrent || surgDate >= addDaysIso(getTodayDateString(), -60) ||
+          confirm('هذه عملية قديمة.\nموافق = إضافتها إلى عدد الحمول والولادات (G/P/A)\nإلغاء = محسوبة مسبقاً في السوابق');
+        endPregnancy(p, { outcome, date: surgDate, surgeryId: surgeryRecord.id, baby }, addToGpa);
       }
 
       notifyDataChanged();
@@ -3889,7 +4052,7 @@ html.dark [class~='text-teal-600'] { color: #2dd4bf !important; }
 
       if (saveBtn) saveBtn.disabled = false;
       closeSurgeryModal();
-      showRealtimeToast(old ? `تم حفظ تعديلات العملية` : (outcome ? `تم توثيق (${type}) وإغلاق الحمل وتحديث السوابق` : `تم توثيق (${type})`));
+      showRealtimeToast(old ? `تم حفظ تعديلات العملية` : (closesCurrent ? `تم توثيق (${type}) وإغلاق الحمل وتحديث السوابق` : `تم توثيق (${type})`));
       if (!document.getElementById('doctorModal').classList.contains('hidden') &&
           activeArchivePatient && activeArchivePatient.id === p.id) {
         openDoctorModal(p.id);
@@ -3971,12 +4134,30 @@ html.dark [class~='text-teal-600'] { color: #2dd4bf !important; }
     async function handleDoctorNewPatientSubmit(e) {
       e.preventDefault();
       const submitBtn = document.getElementById('btnSubmitDnp');
-      if (submitBtn) { submitBtn.disabled = true; submitBtn.innerText = 'جاري حفظ الملف الطبي...'; }
 
       const name = document.getElementById('dnpName').value.trim();
       const husband = document.getElementById('dnpHusband').value.trim();
       const nationalId = convertArabicNumerals(document.getElementById('dnpNationalId').value.trim());
       const phone = convertArabicNumerals(document.getElementById('dnpPhone').value.trim());
+      if (phone && !isValidSmartPhone(phone)) {
+        alert('يرجى كتابة رقم هاتف صالح (موبايل يبدأ بـ 09، أرضي يبدأ بـ 0 ورمز المحافظة، أو دولي يبدأ بـ + أو 00)');
+        document.getElementById('dnpPhone').focus();
+        return;
+      }
+      const digits = (x) => convertArabicNumerals(x || '').replace(/\s/g, '');
+      const sameId = digits(nationalId).length > 5 ? patients.find((p) => digits(p.nationalId) === digits(nationalId)) : null;
+      if (sameId) {
+        if (confirm(`الرقم الوطني مسجل في ملف: ${sameId.name || '—'}\n\nموافق = فتح ملفها الموجود (لن تُحفظ هذه الاستمارة)\nإلغاء = العودة إلى الاستمارة`)) {
+          closeDoctorNewPatientModal();
+          openDoctorModal(sameId.id);
+        }
+        return;
+      }
+      const similar = patients.find((p) => normalizeArabic(p.name) === normalizeArabic(name) || (digits(phone).length >= 8 && digits(p.phone) === digits(phone)));
+      if (similar && !confirm(`يوجد ملف مشابه:\n${[similar.name, similar.husband ? 'زوجها: ' + similar.husband : '', similar.phone].filter(Boolean).join('\n')}\n\nموافق = هي مريضة أخرى، إنشاء ملف جديد\nإلغاء = العودة إلى الاستمارة`)) return;
+
+      const submitHtml = submitBtn ? submitBtn.innerHTML : '';
+      if (submitBtn) { submitBtn.disabled = true; submitBtn.innerText = 'جاري حفظ الملف الطبي...'; }
       const birthYear = convertArabicNumerals(document.getElementById('dnpBirthYear').value.trim());
       const address = document.getElementById('dnpAddress').value.trim();
       const blood = document.getElementById('dnpBlood').value;
@@ -3996,9 +4177,8 @@ html.dark [class~='text-teal-600'] { color: #2dd4bf !important; }
       const visitDate = document.getElementById('dnpVisitDate').value || getTodayDateString();
       const complaint = document.getElementById('dnpComplaint').value.trim() || 'فحص أولي وفتح ملف';
       const bp = convertArabicNumerals(document.getElementById('dnpBP').value.trim());
-      const weight = convertArabicNumerals(document.getElementById('dnpWeight').value.trim());
-      const rawFee = convertArabicNumerals(document.getElementById('dnpFee').value.trim());
-      const fee = rawFee !== '' ? (parseInt(rawFee, 10) || 0) : 0;
+      const weight = convertArabicNumerals(document.getElementById('dnpWeight').value.trim()).replace(/[٫،,]/g, '.');
+      const fee = parseFee(document.getElementById('dnpFee').value.trim());
       const ultrasound = document.getElementById('dnpUltrasound').value.trim();
       const rx = document.getElementById('dnpRx').value.trim();
       const nextVisitDate = document.getElementById('dnpNextVisitDate').value;
@@ -4018,6 +4198,13 @@ html.dark [class~='text-teal-600'] { color: #2dd4bf !important; }
         photos: [],
         timestamp: Date.now()
       };
+      // Pregnant: the first visit counts as a pregnancy visit, like the ones that follow.
+      const pregnancies = [];
+      if (lmp && gestationalAgeAt(lmp, getTodayDateString())) {
+        const preg = { id: 'preg_' + Date.now(), lmp, status: 'active', createdAt: Date.now() };
+        pregnancies.push(preg);
+        if (visitDate >= lmp) Object.assign(firstVisit, { kind: 'anc', lmp, pregnancyId: preg.id, details: { ga: gestationalAgeAt(lmp, visitDate) } });
+      }
 
       const newPatient = {
         id: localDocId,
@@ -4039,6 +4226,7 @@ html.dark [class~='text-teal-600'] { color: #2dd4bf !important; }
         isHighRisk: isHighRisk,
         highRiskReason: highRiskReason,
         lmp: lmp,
+        pregnancies,
         status: 'completed',
         visitDate: visitDate,
         fee: fee,
@@ -4057,7 +4245,7 @@ html.dark [class~='text-teal-600'] { color: #2dd4bf !important; }
       notifyDataChanged();
       await syncPatientToCloud(newPatient);
 
-      if (submitBtn) { submitBtn.disabled = false; submitBtn.innerText = 'حفظ الملف الطبي والزيارة الأولى في السجل'; }
+      if (submitBtn) { submitBtn.disabled = false; submitBtn.innerHTML = submitHtml; }
       closeDoctorNewPatientModal();
       showRealtimeToast(`تم فتح الملف الطبي للمريضة (${name}) بنجاح`);
     }
@@ -4172,7 +4360,7 @@ html.dark [class~='text-teal-600'] { color: #2dd4bf !important; }
       const lmp = (active && active.lmp) || p.lmp;
       if (!lmp) return null;
       const days = daysBetween(lmp, getTodayDateString());
-      if (days === null || days < 280) return null;
+      if (days === null || days <= 280) return null;   // the due date itself is not overdue
       if (getPregnancies(p).some((x) => x.status === 'ended' && x.endDate && x.endDate >= lmp)) return null;
       return { lmp, days, weeks: Math.floor(days / 7), daysPast: days - 280, edd: addDaysIso(lmp, 280) };
     }
@@ -4239,6 +4427,8 @@ html.dark [class~='text-teal-600'] { color: #2dd4bf !important; }
       const kind = document.getElementById('qdType').value;
       const date = document.getElementById('qdDate').value;
       if (!date) { alert('أدخلي تاريخ الولادة أو العملية'); return; }
+      const dateError = pregnancyEndDateError(p, date);
+      if (dateError) { alert(dateError); return; }
       if (kind === 'elsewhere') {
         endPregnancy(p, { outcome: 'elsewhere', date, notes: 'سُجّلت سريعاً' }, true);
         addExternalCare(p, date, 'ولدت لدى طبيب أو مشفى آخر');
@@ -4363,8 +4553,11 @@ html.dark [class~='text-teal-600'] { color: #2dd4bf !important; }
       const visitedToday = (p) => (p.visits || []).some((v) => v.date === today);
 
       const seen = all.filter(visitedToday);
-      const appointments = all.filter((p) => !visitedToday(p) && latestNextVisit(p) === today);
-      const waiting = all.filter((p) => p.status === 'waiting' && p.visitDate === today && !visitedToday(p) && !appointments.includes(p));
+      const hasAppointment = (p) => latestNextVisit(p) === today;
+      // Arrived patients are listed in order of arrival, with or without an appointment.
+      const waiting = all.filter((p) => p.status === 'waiting' && p.visitDate === today && !visitedToday(p))
+        .sort((a, b) => (a.queueTimestamp || a.timestamp || 0) - (b.queueTimestamp || b.timestamp || 0));
+      const appointments = all.filter((p) => !visitedToday(p) && hasAppointment(p) && !waiting.includes(p));
       const missedFrom = addDaysIso(today, -14);
       const missed = all.filter((p) => {
         const nv = latestNextVisit(p);
@@ -4438,7 +4631,7 @@ html.dark [class~='text-teal-600'] { color: #2dd4bf !important; }
       };
 
       section(['calendar-check', 'مواعيد اليوم'], appointments, () => 'موعدها اليوم', 'لا توجد مواعيد مسجلة لليوم.');
-      section(['hourglass', 'في الانتظار'], waiting, () => 'بانتظار الفحص', '');
+      section(['hourglass', 'في الانتظار'], waiting, (p) => hasAppointment(p) ? 'وصلت • لها موعد اليوم' : 'بانتظار الفحص', '');
       section(['circle-check', 'تمت رؤيتهن اليوم'], seen, null, 'لم تُسجل أي زيارة اليوم بعد.');
       section(['baby', 'ولادات خلال أسبوعين'], dueSoon, (it) => it.days < 0 ? `تجاوزت الموعد بـ ${-it.days} يوم` : (it.days === 0 ? 'موعد الولادة اليوم' : `الولادة بعد ${it.days} يوم`), '');
       section(['calendar-x', 'مواعيد فائتة (آخر أسبوعين)'], missed, (p) => `كان موعدها ${latestNextVisit(p)}`, '');
@@ -4504,6 +4697,8 @@ const totalSurgCount = patients.reduce((acc, p) => acc + (p.surgeries?.length ||
         renderTodayView(list);
         return;
       }
+      // The income box belongs to the day and finance tabs; elsewhere it showed a leftover figure.
+      document.getElementById('financialTally').classList.toggle('hidden', isSec || !['daily', 'weekly'].includes(activeTab));
       if (activeTab === 'daily' || isSec) renderNextPatientSpotlight();
       else document.getElementById('nextPatientSpotlightContainer').innerHTML = '';
       if (!isSec && !q && activeTab === 'all') { searchBanner.classList.add('hidden'); renderAllPatientsView(list); return; }
@@ -4511,13 +4706,16 @@ const totalSurgCount = patients.reduce((acc, p) => acc + (p.surgeries?.length ||
         searchBanner.classList.add('hidden');
         const soon = [...dueMonthPatients].filter((p) => !overdueInfo(p)).sort((a, b) => {
           const pa = calculatePregnancy(a.lmp), pb = calculatePregnancy(b.lmp);
-          return (pa?.daysUntilDelivery || 999) - (pb?.daysUntilDelivery || 999);
+          return (pa?.daysUntilDelivery ?? 999) - (pb?.daysUntilDelivery ?? 999);
         });
         renderDueView(list, soon);
         return;
       }
 
       let displayList = [];
+      const dayInfo = new Map();   // filled for the day views: who is waiting on that day
+      const isWaitingNow = (p) => (dayInfo.has(p.id) ? dayInfo.get(p.id).waiting : p.status === 'waiting');
+      const dayOpts = (p) => ({ dayVisit: (dayInfo.get(p.id) || {}).dayVisit || null });
 
       // Global Search Mode
       if (q && q.length > 0) {
@@ -4542,7 +4740,7 @@ const totalSurgCount = patients.reduce((acc, p) => acc + (p.surgeries?.length ||
         searchBanner.classList.add('hidden');
 
         if (!isSec && activeTab === 'weekly') {
-          renderWeeklyGroupedView(list, '');
+          renderWeeklyGroupedView(list);
           return;
         }
         if (!isSec && activeTab === 'surgeries') {
@@ -4552,26 +4750,24 @@ const totalSurgCount = patients.reduce((acc, p) => acc + (p.surgeries?.length ||
 
         if (isSec || activeTab === 'daily') {
           const targetDate = isSec ? getTodayDateString() : selectedDate;
-          let dayPatients = patients.filter(p => p.visitDate === targetDate);
-          
-          dayPatients.sort((a, b) => ((a.queueTimestamp || a.timestamp || 0) - (b.queueTimestamp || b.timestamp || 0)));
-          dayPatients.forEach((p, idx) => { p.dynamicQueueNumber = idx + 1; });
-
-          displayList = dayPatients;
+          const entries = dayEntries(targetDate);
+          entries.forEach((x, idx) => { x.p.dynamicQueueNumber = idx + 1; });
+          entries.forEach((x) => dayInfo.set(x.p.id, x));
+          displayList = entries.map((x) => x.p);
         } else if (activeTab === 'dueMonth') {
           displayList = [...dueMonthPatients];
           displayList.sort((a, b) => {
             const pa = calculatePregnancy(a.lmp);
             const pb = calculatePregnancy(b.lmp);
-            return (pa?.daysUntilDelivery || 999) - (pb?.daysUntilDelivery || 999);
+            return (pa?.daysUntilDelivery ?? 999) - (pb?.daysUntilDelivery ?? 999);
           });
         } else { // 'all' (Archive)
           displayList = [...patients];
           displayList.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
         }
 
-        const waitingCount = displayList.filter(p => p.status === 'waiting').length;
-        const completedCount = displayList.filter(p => p.status === 'completed').length;
+        const waitingCount = displayList.filter(isWaitingNow).length;
+        const completedCount = displayList.length - waitingCount;
         
         if (isSec) {
           document.getElementById('queueStats').innerText = `مريضات اليوم (${getTodayDateString()}): ${displayList.length} (بانتظار: ${waitingCount} | تم: ${completedCount})`;
@@ -4586,18 +4782,7 @@ const totalSurgCount = patients.reduce((acc, p) => acc + (p.surgeries?.length ||
 
       // Calculate Daily Income strictly by visit fee for selected date
       if (currentRole === 'doctor') {
-        let totalDailyIncome = 0;
-        patients.forEach(p => {
-          if (p.visits && p.visits.length > 0) {
-            p.visits.forEach(v => {
-              if (v.date === selectedDate) {
-                totalDailyIncome += (parseInt(v.fee, 10) || 0);
-              }
-            });
-          } else if (p.visitDate === selectedDate && p.status === 'completed') {
-            totalDailyIncome += (parseInt(p.fee, 10) || 0);
-          }
-        });
+        const totalDailyIncome = dayIncome(selectedDate);
         document.getElementById('dailyTotalIncome').innerText = totalDailyIncome.toLocaleString('en-US');
       }
 
@@ -4608,15 +4793,15 @@ const totalSurgCount = patients.reduce((acc, p) => acc + (p.surgeries?.length ||
 
       // Queue Partitioning
       const isDailyView = (isSec || activeTab === 'daily') && (!q || q.length === 0);
-      const waitingCount = displayList.filter(p => p.status === 'waiting').length;
-      const completedCount = displayList.filter(p => p.status === 'completed').length;
+      const waitingCount = displayList.filter(isWaitingNow).length;
+      const completedCount = displayList.length - waitingCount;
 
       if (isDailyView && waitingCount > 0 && completedCount > 0) {
-        const waitingPatients = displayList.filter(p => p.status === 'waiting');
-        const donePatients = displayList.filter(p => p.status !== 'waiting');
+        const waitingPatients = displayList.filter(isWaitingNow);
+        const donePatients = displayList.filter((p) => !isWaitingNow(p));
 
         const gridW = cardGrid(list);
-        waitingPatients.forEach((p, index) => gridW.appendChild(createPatientCardElement(p, index)));
+        waitingPatients.forEach((p, index) => gridW.appendChild(createPatientCardElement(p, index, dayOpts(p))));
 
         const divider = document.createElement('div');
         divider.className = 'flex items-center gap-3 my-4 py-1';
@@ -4631,10 +4816,10 @@ const totalSurgCount = patients.reduce((acc, p) => acc + (p.surgeries?.length ||
         list.appendChild(divider);
 
         const gridD = cardGrid(list);
-        donePatients.forEach((p, index) => gridD.appendChild(createPatientCardElement(p, index)));
+        donePatients.forEach((p, index) => gridD.appendChild(createPatientCardElement(p, index, dayOpts(p))));
       } else {
         const grid = cardGrid(list);
-        displayList.forEach((p, index) => grid.appendChild(createPatientCardElement(p, index)));
+        displayList.forEach((p, index) => grid.appendChild(createPatientCardElement(p, index, dayOpts(p))));
       }
     }
 
@@ -4721,10 +4906,10 @@ const totalSurgCount = patients.reduce((acc, p) => acc + (p.surgeries?.length ||
       normalizePatientObject(p);
       const card = document.createElement('div');
       const isDoctor = (currentRole === 'doctor');
-      const isWaiting = (p.status === 'waiting');
+      const isWaiting = (p.status === 'waiting') && !opts.dayVisit;
       const age = calculateAgeFromBirthYear(p.birthYear) || p.age;
       const visitsList = p.visits || [];
-      const latest = visitsList[0] || null;
+      const latest = opts.dayVisit || visitsList[0] || null;
       const q = document.getElementById('searchInput').value.trim();
       const showQueueNumber = (activeTab === 'daily' || currentRole === 'secretary') && !q && !opts.note;
       const preg = isDoctor ? activePregnancy(p) : null;
@@ -4823,8 +5008,27 @@ const totalSurgCount = patients.reduce((acc, p) => acc + (p.surgeries?.length ||
       return card;
     }
 
+    // Who was at the clinic on a given day: everyone with a visit that day, plus the queue of that day.
+    // dayVisit is set when she has come again since, so her card shows that day's visit, not the newest.
+    function dayEntries(dateStr) {
+      return patients.map((p) => {
+        const inQueue = p.visitDate === dateStr;
+        const visit = (p.visits || []).find((v) => v.date === dateStr) || null;
+        if (!inQueue && !visit) return null;
+        const t = inQueue ? (p.queueTimestamp || p.timestamp || 0) : (visit.timestamp || 0);
+        return { p, t, waiting: inQueue && p.status === 'waiting', dayVisit: inQueue ? null : visit };
+      }).filter(Boolean).sort((a, b) => a.t - b.t);
+    }
+
+    function dayIncome(dateStr) {
+      return patients.reduce((sum, p) => {
+        if (p.visits && p.visits.length) return sum + p.visits.reduce((n, v) => n + (v.date === dateStr ? parseFee(v.fee) : 0), 0);
+        return sum + (p.visitDate === dateStr && p.status === 'completed' ? parseFee(p.fee) : 0);
+      }, 0);
+    }
+
     // --- 20. WEEKLY FINANCIAL VIEW ENGINE ---
-    function renderWeeklyGroupedView(container, query) {
+    function renderWeeklyGroupedView(container) {
       const now = new Date();
       const sevenDaysAgo = new Date();
       sevenDaysAgo.setDate(now.getDate() - 7);
@@ -4834,42 +5038,21 @@ const totalSurgCount = patients.reduce((acc, p) => acc + (p.surgeries?.length ||
       const d = String(sevenDaysAgo.getDate()).padStart(2, '0');
       const minDateStr = `${y}-${m}-${d}`;
 
-      const weekPatients = patients.filter(p => {
-        const isRecent = p.visitDate && (p.visitDate >= minDateStr);
-        if (!query) return isRecent;
-        return isRecent && (
-          normalizeArabic(p.name).includes(query) || 
-          normalizeArabic(p.husband).includes(query) || 
-          safeIncludes(p.phone, query) || 
-          safeIncludes(p.nationalId, query) || 
-          normalizeArabic(p.address).includes(query)
-        );
+      const dates = new Set();
+      patients.forEach((p) => {
+        if (p.visitDate) dates.add(p.visitDate);
+        (p.visits || []).forEach((v) => { if (v.date) dates.add(v.date); });
       });
-
-      const dateGroups = {};
-      weekPatients.forEach(p => {
-        const dt = p.visitDate || 'غير محدد';
-        if (!dateGroups[dt]) dateGroups[dt] = [];
-        dateGroups[dt].push(p);
-      });
-
-      const sortedDates = Object.keys(dateGroups).sort().reverse();
-      
+      const sortedDates = [...dates].filter((d) => d >= minDateStr).sort().reverse();
+      const seenIds = new Set();
       let totalWeekIncome = 0;
-      sortedDates.forEach(dt => {
-        dateGroups[dt].forEach(p => {
-          if (p.visits && p.visits.length > 0) {
-            p.visits.forEach(v => {
-              if (v.date === dt) totalWeekIncome += (parseInt(v.fee, 10) || 0);
-            });
-          } else if (p.visitDate === dt && p.status === 'completed') {
-            totalWeekIncome += (parseInt(p.fee, 10) || 0);
-          }
-        });
+      sortedDates.forEach((d) => {
+        dayEntries(d).forEach((x) => seenIds.add(x.p.id));
+        totalWeekIncome += dayIncome(d);
       });
-      
+
       document.getElementById('dailyTotalIncome').innerText = totalWeekIncome.toLocaleString('en-US');
-      document.getElementById('queueStats').innerText = `سجل الأسبوع: ${weekPatients.length} مريضة موزعة على ${sortedDates.length} أيام عمل (مجموع التحصيل: ${totalWeekIncome.toLocaleString('en-US')} ل.س)`;
+      document.getElementById('queueStats').innerText = `سجل الأسبوع: ${seenIds.size} مريضة موزعة على ${sortedDates.length} أيام عمل (مجموع التحصيل: ${totalWeekIncome.toLocaleString('en-US')} ل.س)`;
 
       if (sortedDates.length === 0) {
         container.innerHTML = `<div class="bg-white rounded-2xl p-12 text-center text-slate-400 font-semibold border border-rose-100">لا توجد سجلات خلال الأيام السبعة الماضية</div>`;
@@ -4877,20 +5060,8 @@ const totalSurgCount = patients.reduce((acc, p) => acc + (p.surgeries?.length ||
       }
 
       sortedDates.forEach(dateStr => {
-        const groupList = dateGroups[dateStr];
-        groupList.sort((a, b) => ((a.queueTimestamp || a.timestamp || 0) - (b.queueTimestamp || b.timestamp || 0)));
-        groupList.forEach((p, idx) => { p.dynamicQueueNumber = idx + 1; });
-
-        let groupDayIncome = 0;
-        groupList.forEach(p => {
-          if (p.visits && p.visits.length > 0) {
-            p.visits.forEach(v => {
-              if (v.date === dateStr) groupDayIncome += (parseInt(v.fee, 10) || 0);
-            });
-          } else if (p.visitDate === dateStr && p.status === 'completed') {
-            groupDayIncome += (parseInt(p.fee, 10) || 0);
-          }
-        });
+        const groupList = dayEntries(dateStr);
+        const groupDayIncome = dayIncome(dateStr);
 
         const dateSection = document.createElement('div');
         dateSection.className = 'space-y-2.5 pt-2';
@@ -4903,8 +5074,8 @@ const totalSurgCount = patients.reduce((acc, p) => acc + (p.surgeries?.length ||
         `;
 
         const cardsContainer = dateSection.querySelector('div:last-child');
-        groupList.forEach((p, index) => {
-          cardsContainer.appendChild(createPatientCardElement(p, index));
+        groupList.forEach((x, index) => {
+          cardsContainer.appendChild(createPatientCardElement(x.p, index, { dayVisit: x.dayVisit }));
         });
 
         container.appendChild(dateSection);
@@ -4960,31 +5131,44 @@ const totalSurgCount = patients.reduce((acc, p) => acc + (p.surgeries?.length ||
       }
     }
 
-    async function deletePatientFromCloud(patientId) {
+    // Deletes a patient with all her records. The file and its records go in one batch, so a dropped
+    // connection can never erase the visits and leave the file. Once queued, Firestore finishes the
+    // job by itself when the internet returns, even if the app was closed in between.
+    // Returns true (confirmed by the server), 'queued' (waiting for the internet) or false (failed).
+    async function removePatient(patientId) {
       const ref = db.collection('patients').doc(patientId);
       const refs = new Map();
-      for (const sub of ['photos', 'visits', 'surgeries']) {
-        try {
-          const snap = await ref.collection(sub).get();
-          snap.docs.forEach((d) => refs.set(d.ref.path, d.ref));
-        } catch (err) {
-          console.warn(`Delete: could not list ${sub}:`, err && err.code);
-        }
-      }
-      // Records this device knows about, in case listing failed (e.g. offline).
-      if (typeof cloud !== 'undefined' && cloud.records) {
-        RECORD_KINDS.forEach((kind) => {
-          const map = cloud.records[kind].get(patientId);
-          if (map) map.forEach((_d, id) => { const r = ref.collection(kind).doc(id); refs.set(r.path, r); });
+      const add = (r) => refs.set(r.path, r);
+      // Records this device knows about, then whatever else the cloud lists.
+      RECORD_KINDS.forEach((kind) => {
+        const map = cloud.records[kind].get(patientId);
+        if (map) map.forEach((d, id) => {
+          add(ref.collection(kind).doc(id));
+          if (kind === 'visits' && d && d.photoCount > 0) add(ref.collection('photos').doc(id));
         });
-      }
-      const all = [...refs.values()];
-      for (let i = 0; i < all.length; i += 400) {
+      });
+      const listed = Promise.all(['photos', 'visits', 'surgeries'].map((sub) => ref.collection(sub).get()
+        .then((snap) => snap.docs.forEach((d) => add(d.ref)))
+        .catch((err) => console.warn(`Delete: could not list ${sub}:`, err && err.code))));
+      await Promise.race([listed, new Promise((r) => setTimeout(r, 5000))]);
+
+      const all = [...refs.values(), ref];
+      const commits = [];
+      for (let i = 0; i < all.length; i += 450) {
         const batch = db.batch();
-        all.slice(i, i + 400).forEach((r) => batch.delete(r));
-        await batch.commit();
+        all.slice(i, i + 450).forEach((r) => batch.delete(r));
+        commits.push(batch.commit());   // not awaited one by one: every part is queued at once
       }
-      await ref.delete();
+      addDeletedId(patientId);
+      patients = patients.filter((p) => p.id !== patientId);
+      const done = Promise.all(commits).then(() => true).catch((err) => {
+        console.warn('Cloud delete note:', err);
+        forgetDeletedId(patientId);
+        rebuildAllPatients();
+        return false;
+      });
+      const wait = navigator.onLine === false ? 300 : 8000;
+      return Promise.race([done, new Promise((r) => setTimeout(() => r('queued'), wait))]);
     }
 
     async function confirmDeletePatientWithPin() {
@@ -4999,21 +5183,15 @@ const totalSurgCount = patients.reduce((acc, p) => acc + (p.surgeries?.length ||
       if (!patientToDeleteId) return;
       const targetId = patientToDeleteId;
 
-      addDeletedId(targetId);
-      patients = patients.filter(p => p.id !== targetId);
-      notifyDataChanged();
       closeDeleteModal();
-
-      if (db) {
-        try {
-          await deletePatientFromCloud(targetId);
-        } catch (e) {
-          console.warn("Cloud delete note:", e);
-          showRealtimeToast('تعذر حذف الملف من السحابة، أعيدي المحاولة لاحقاً');
-        }
-      }
-
-      alert('تم حذف ملف المريضة نهائياً.');
+      if (!db) return;
+      showRealtimeToast('جاري حذف الملف...');
+      let result = false;
+      try { result = await removePatient(targetId); } catch (e) { console.warn('Cloud delete note:', e); }
+      notifyDataChanged();
+      alert(result === true ? 'تم حذف ملف المريضة نهائياً.'
+        : (result === 'queued' ? 'حُذف الملف من هذا الجهاز، وسيكتمل حذفه من السحابة عند عودة الإنترنت.'
+          : 'تعذر حذف الملف من السحابة. لم يُحذف شيء، أعيدي المحاولة لاحقاً.'));
     }
 
     async function purgeAllOldTestPatients() {
@@ -5032,26 +5210,22 @@ const totalSurgCount = patients.reduce((acc, p) => acc + (p.surgeries?.length ||
         return;
       }
 
-      patients.forEach(p => {
-        if (p && p.id) addDeletedId(p.id);
-      });
-
-      if (db) {
-        try {
-          const snap = await db.collection('patients').get();
-          for (const doc of snap.docs) {
-            await deletePatientFromCloud(doc.id);
-          }
-        } catch (e) {
-          console.warn("Cloud purge note:", e);
-          showRealtimeToast('تعذر حذف بعض السجلات من السحابة');
+      if (!db) return;
+      let left = 0;
+      try {
+        const snap = await db.collection('patients').get({ source: 'server' });
+        for (const doc of snap.docs) {
+          if (await removePatient(doc.id) !== true) left++;
         }
+      } catch (e) {
+        console.warn('Cloud purge note:', e);
+        notifyDataChanged();
+        alert('تعذر الاتصال بالسحابة. لم يكتمل مسح السجلات، أعيدي المحاولة مع اتصال جيد.');
+        return;
       }
-
-      patients = [];
       notifyDataChanged();
       closeChangePinModal();
-      alert('تم تصفير وحذف جميع السجلات القديمة بنجاح!');
+      alert(left ? `تم المسح، لكن ${left} ملف لم يؤكد السيرفر حذفها بعد. تحققي منها لاحقاً.` : 'تم تصفير وحذف جميع السجلات القديمة بنجاح!');
     }
 
     // --- 22. REAL-TIME FIREBASE ENGINE & PERMISSIONS ---
@@ -5402,7 +5576,8 @@ const totalSurgCount = patients.reduce((acc, p) => acc + (p.surgeries?.length ||
     // =====================================================================
     const SCHEMA_VERSION = 2;
     const RECORD_KINDS = ['visits', 'surgeries'];
-    const PROFILE_SKIP_FIELDS = new Set(['id', 'visits', 'surgeries', 'photos', 'schemaVersion',
+    // dynamicQueueNumber is only for display; sending it made the server reject the secretary's saves.
+    const PROFILE_SKIP_FIELDS = new Set(['id', 'dynamicQueueNumber', 'visits', 'surgeries', 'photos', 'schemaVersion',
       'legacyVisits', 'legacySurgeries', 'migratedAt']);
     const PENDING_LOCAL_MS = 20000;
 
@@ -5495,6 +5670,24 @@ const totalSurgCount = patients.reduce((acc, p) => acc + (p.surgeries?.length ||
       const map = new Map();
       lists.forEach((list) => (list || []).forEach((r) => { if (r && r.id) map.set(r.id, r); }));
       return [...map.values()];
+    }
+
+    // Records from very old app versions may have no id, and records without one can't be stored on
+    // their own. The id is made from the content, so the same record always gets the same id.
+    function withRecordIds(list) {
+      const used = new Set();
+      return (Array.isArray(list) ? list : []).filter((r) => r && typeof r === 'object').map((r) => {
+        let id = safeRecordId(r.id);
+        if (!id) {
+          const text = stableJson(stripPhotos(r));
+          let h1 = 5381, h2 = 52711;
+          for (let i = 0; i < text.length; i++) { const c = text.charCodeAt(i); h1 = (h1 * 33 ^ c) >>> 0; h2 = (h2 * 31 + c) >>> 0; }
+          id = `old_${h1.toString(36)}${h2.toString(36)}`;
+          for (let n = 2; used.has(id); n++) id = `${id.split('.')[0]}.${n}`;
+        }
+        used.add(id);
+        return { ...r, id };
+      });
     }
 
     // Builds the in-memory patient (same shape the screens always used) from the cloud pieces.
@@ -5611,7 +5804,7 @@ const totalSurgCount = patients.reduce((acc, p) => acc + (p.surgeries?.length ||
             const data = change.doc.data();
             if (data.migratedAt && Date.now() - data.migratedAt < 120000) cloud.quietUntil = Date.now() + 15000;
             if (Array.isArray(data.visits) || Array.isArray(data.surgeries)) {
-              cloud.docArrays.set(pid, { visits: data.visits || [], surgeries: data.surgeries || [] });
+              cloud.docArrays.set(pid, { visits: withRecordIds(data.visits), surgeries: withRecordIds(data.surgeries) });
               queueMigration(pid);
             } else {
               cloud.docArrays.delete(pid);
@@ -5723,11 +5916,13 @@ const totalSurgCount = patients.reduce((acc, p) => acc + (p.surgeries?.length ||
 
     let savedFlashUntil = 0;
     // The status chip shows a coloured dot (green ok, amber offline, blue working, red failed) and the text.
-    function setSyncChip(state, text) {
+    // Phones get the short text, because the long one doesn't fit beside the header buttons.
+    function setSyncChip(state, text, short = text) {
       const el = document.getElementById('syncStatus');
       if (!el) return;
       el.dataset.state = state;
-      el.innerText = text;
+      el.innerText = window.innerWidth < 640 ? short : text;
+      el.title = text;
     }
 
     function updateSyncStatus() {
@@ -5735,12 +5930,12 @@ const totalSurgCount = patients.reduce((acc, p) => acc + (p.surgeries?.length ||
       if (!statusEl) return;
       const offline = (typeof navigator !== 'undefined' && navigator.onLine === false);
       const migrationTotal = (cloud.migrationDone || 0) + ((cloud.migrationQueue && cloud.migrationQueue.length) || 0);
-      if (failedSyncIds.size > 0) setSyncChip('err', `تعذر رفع ${failedSyncIds.size} ملف`);
-      else if (cloud.migrating && migrationTotal > 1) setSyncChip('busy', `تحديث البيانات ${cloud.migrationDone}/${migrationTotal}`);
-      else if (pendingWrites > 0) setSyncChip('busy', offline ? 'محفوظ على الجهاز، بانتظار الإنترنت' : 'جاري الرفع...');
-      else if (offline || !isListenerHealthy) setSyncChip('warn', 'بدون إنترنت (يعمل محلياً)');
-      else if (Date.now() < savedFlashUntil) setSyncChip('ok', 'تم الحفظ في السحابة');
-      else setSyncChip('ok', 'متصل ومزامن');
+      if (failedSyncIds.size > 0) setSyncChip('err', `تعذر رفع ${failedSyncIds.size} ملف`, `تعذر رفع ${failedSyncIds.size}`);
+      else if (cloud.migrating && migrationTotal > 1) setSyncChip('busy', `تحديث البيانات ${cloud.migrationDone}/${migrationTotal}`, `تحديث ${cloud.migrationDone}/${migrationTotal}`);
+      else if (pendingWrites > 0) setSyncChip('busy', offline ? 'محفوظ على الجهاز، بانتظار الإنترنت' : 'جاري الرفع...', offline ? 'محفوظ محلياً' : 'جاري الرفع');
+      else if (offline || !isListenerHealthy) setSyncChip('warn', 'بدون إنترنت (يعمل محلياً)', 'بدون إنترنت');
+      else if (Date.now() < savedFlashUntil) setSyncChip('ok', 'تم الحفظ في السحابة', 'تم الحفظ');
+      else setSyncChip('ok', 'متصل ومزامن', 'متزامن');
     }
     window.addEventListener('online', updateSyncStatus);
     window.addEventListener('offline', updateSyncStatus);
@@ -5767,7 +5962,7 @@ const totalSurgCount = patients.reduce((acc, p) => acc + (p.surgeries?.length ||
         if (!silent) {
           showRealtimeToast(err && err.code === 'permission-denied'
             ? 'لا يملك هذا الحساب صلاحية الحفظ في السحابة'
-            : 'تعذر رفع الملف إلى السحابة، سيُعاد عند المزامنة');
+            : 'تعذر حفظ التعديل في السحابة، أعيدي إدخاله');
         }
         return false;
       }).finally(() => {
@@ -5775,7 +5970,7 @@ const totalSurgCount = patients.reduce((acc, p) => acc + (p.surgeries?.length ||
         updateSyncStatus();
       });
       // true = confirmed by the server, 'queued' = saved on this device and waiting for the internet.
-      const timeout = new Promise((resolve) => setTimeout(() => resolve('queued'), 6000));
+      const timeout = new Promise((resolve) => setTimeout(() => resolve('queued'), navigator.onLine === false ? 300 : 6000));
       return Promise.race([tracked, timeout]);
     }
 
@@ -5920,6 +6115,7 @@ const totalSurgCount = patients.reduce((acc, p) => acc + (p.surgeries?.length ||
     function writePatientLegacy(patient, silent) {
       const lightPatient = { ...patient };
       delete lightPatient.photos;
+      delete lightPatient.dynamicQueueNumber;
       lightPatient.visits = (patient.visits || []).map((v) => {
         const photos = (Array.isArray(v.photos) ? v.photos : []).filter(isSafePhotoSrc);
         const { photos: _omit, ...rest } = v;
@@ -6563,21 +6759,27 @@ const totalSurgCount = patients.reduce((acc, p) => acc + (p.surgeries?.length ||
       const financialTally = document.getElementById('financialTally');
 
       if (currentRole === 'doctor') {
-        roleBadge.innerHTML = `${ic('stethoscope')} الطبيبة`;
+        roleBadge.innerHTML = `${ic('stethoscope')}<span class="hidden sm:inline">الطبيبة</span>`;
+        roleBadge.title = 'الطبيبة';
         roleBadge.className = 'bg-rose-50 text-rose-800 font-bold';
         document.getElementById('bottomNav').classList.remove('hidden');
         paintNav();
         docNav.classList.remove('hidden');
         secNav.classList.add('hidden');
+        secNav.classList.remove('flex');
+        document.getElementById('secretaryPhoneBar').classList.add('hidden');
         tabsContainer.classList.add('hidden', 'md:flex');
         dateControlGroup.classList.toggle('hidden', activeTab !== 'daily');
         financialTally.classList.remove('hidden');
       } else {
-        roleBadge.innerHTML = `${ic('clipboard-list')} الاستقبال`;
+        roleBadge.innerHTML = `${ic('clipboard-list')}<span class="hidden sm:inline">الاستقبال</span>`;
+        roleBadge.title = 'الاستقبال';
         roleBadge.className = 'bg-slate-100 text-slate-700 font-bold';
         document.getElementById('bottomNav').classList.add('hidden');
         docNav.classList.add('hidden');
         secNav.classList.remove('hidden');
+        secNav.classList.add('flex');
+        document.getElementById('secretaryPhoneBar').classList.remove('hidden');
         tabsContainer.classList.add('hidden');
         tabsContainer.classList.remove('md:flex');
         dateControlGroup.classList.add('hidden');
@@ -6982,11 +7184,17 @@ const totalSurgCount = patients.reduce((acc, p) => acc + (p.surgeries?.length ||
     const isOpen = (id) => { const m = document.getElementById(id); return m && !m.classList.contains('hidden'); };
     const openStack = [];   // dialogs in the order they opened; the last is on top
     const dirty = new Set();
+    // What each form held when it opened. Quick buttons fill fields without an input event, so
+    // comparing with this is the only way to notice them. (The patient file refills itself while open.)
+    const opened = new Map();
+    const formValues = (id) => [...document.getElementById(id).querySelectorAll('input[id], textarea[id], select[id]')]
+      .map((el) => el.id + '=' + (el.type === 'checkbox' ? el.checked : el.value)).join('\n');
+    const hasUnsaved = (id) => FORMS.has(id) && (dirty.has(id) || (opened.has(id) && opened.get(id) !== formValues(id)));
 
     function closeSheet(id, how) {
       const fn = window[SHEETS[id]];
       if (typeof fn !== 'function') return false;
-      if (FORMS.has(id) && dirty.has(id)) {
+      if (hasUnsaved(id)) {
         const panel = document.getElementById(id).firstElementChild;
         if (panel) { panel.classList.remove('oui-shake'); void panel.offsetWidth; panel.classList.add('oui-shake'); }
         buzz([12, 40, 12]);
@@ -7153,6 +7361,7 @@ const totalSurgCount = patients.reduce((acc, p) => acc + (p.surgeries?.length ||
       if (openStack.includes(id)) return;
       openStack.push(id);
       dirty.delete(id);
+      if (FORMS.has(id) && id !== 'doctorModal' && id !== 'changePinModal') opened.set(id, formValues(id));
       try { history.pushState({ ouiSheet: id }, ''); pushed++; } catch (e) {}
     }
     function onSheetClosed(id) {
@@ -7217,7 +7426,7 @@ const totalSurgCount = patients.reduce((acc, p) => acc + (p.surgeries?.length ||
         const dy = e.changedTouches[0].clientY - d.y, fast = dy / Math.max(1, Date.now() - d.t) > 0.6;
         d = null;
         panel.classList.remove('oui-dragging'); panel.classList.add('oui-settle');
-        if ((dy > 100 || (fast && dy > 40)) && !(FORMS.has(id) && dirty.has(id))) {
+        if ((dy > 100 || (fast && dy > 40)) && !hasUnsaved(id)) {
           panel.style.transform = 'translateY(110%)';
           buzz(10);
           setTimeout(() => { panel.classList.remove('oui-settle'); panel.style.transform = ''; closeSheet(id, 'swipe'); }, 160);
