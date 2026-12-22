@@ -407,7 +407,7 @@ html.dark [class~='text-teal-600'] { color: #2dd4bf !important; }
     .fixed.inset-0:not(#lockScreen):not(.hidden)[class*="bg-black"] { animation: ouiDim .16s ease; }
     @keyframes ouiDim { from { background-color: rgba(0,0,0,0); } }
     @media (prefers-reduced-motion: reduce) {
-      #ouiTitle, #patientList > *, #nextPatientSpotlightContainer, .oui-sheet, .fixed.inset-0 { animation: none !important; transition: none !important; }
+      #ouiTitle, #patientList > *, #nextPatientSpotlightContainer, .oui-sheet, .fixed.inset-0, .fixed.inset-0 > div, #adminDropdownMenu, .pc-more svg { animation: none !important; transition: none !important; }
     }
 
     /* ----- Theme: both schemes declared, so phone browsers never force their own dark mode ----- */
@@ -436,7 +436,7 @@ html.dark [class~='text-teal-600'] { color: #2dd4bf !important; }
     .oui-co-0 { --h: 215; } .oui-co-1 { --h: 270; } .oui-co-2 { --h: 35; } .oui-co-3 { --h: 155; }
     .oui-co-4 { --h: 345; } .oui-co-5 { --h: 240; } .oui-co-6 { --h: 190; } .oui-co-7 { --h: 175; }
 
-    .pc-cols, .pc-line { display: none; }
+    .pc-cols, .pc-line, .sc-more { display: none; }
     /* ----- Laptop density: a mouse and a wide window -----
        Touch-sized controls and stacked cards waste a laptop screen. Here the controls shrink, the page
        head fits on two lines and each patient is one table-like row with everything visible at once.
@@ -471,8 +471,8 @@ html.dark [class~='text-teal-600'] { color: #2dd4bf !important; }
          clicking a row opens the rest (visit, prescription, contact) underneath it. */
       .pc-grid { grid-template-columns: minmax(0, 1fr); gap: 5px; }
       .pc-list { padding: 0; }
-      main [class~="bg-white"][class*="rounded-"]:is(.pc, .sc-row, .td-stat, .fl-bar, .bk-card), #mainArea > #statsBar, .pc-day { border-radius: 14px !important; }
-      .pc, .sc-row { padding: 5px 10px; }
+      main [class~="bg-white"][class*="rounded-"]:is(.pc, .td-stat, .fl-bar, .bk-card), #mainArea > #statsBar, .pc-day { border-radius: 14px !important; }
+      .pc { padding: 5px 10px; }
       .pc-day { padding: 5px 12px; }
       .pc > * + *, .sc-row > * + * { margin-top: 0 !important; }
       .pc-head { align-items: center; }
@@ -512,7 +512,7 @@ html.dark [class~='text-teal-600'] { color: #2dd4bf !important; }
       main .pc-do button.is-birth { background: #db2777; color: #fff; }
       main .pc-do button.pc-more { width: 34px; padding: 0; }
       .pc-more svg { transition: transform .15s; }
-      .pc-row.is-open .pc-more svg { transform: rotate(180deg); }
+      .pc-row.is-open:not(.is-closing) .pc-more svg { transform: rotate(180deg); }
       .pc-row.is-open { display: grid; grid-template-columns: 1.2fr 1.5fr 1.2fr; }
       .pc-row.is-open > .pc-line { grid-column: 1 / -1; order: -1; }
       .pc-row.is-open > [data-panel] { display: block; padding: 4px 14px 12px; font-size: 13px; min-height: 0; }
@@ -543,14 +543,30 @@ html.dark [class~='text-teal-600'] { color: #2dd4bf !important; }
       .fl-bar select { min-height: 32px; height: 32px; padding-block: 0; }
       .fl-bar button { height: 30px; min-height: 0; }
 
-      /* Operations: same row idea */
-      .sc-row { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 12px; }
-      .sc-row > div:first-child { flex: 1 1 320px; align-items: center; }
-      .sc-row > .sc-actions { display: flex; margin-inline-start: auto; }
-      .sc-actions button { padding-inline: 12px; font-size: min(.75rem, 13px); }
-      .sc-row > details > summary { padding-block: 5px; }
-      .sc-row > div:first-child > .icon-tile { width: 40px; height: 40px; }
-      .sc-row > details[open] { flex-basis: 100%; order: 9; }
+      /* Operations: the same table, with its own columns */
+      .sc-cols, .pc-row > .sc-line { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.4fr) minmax(0, .9fr) minmax(0, 1fr) 190px; }
+      .pc-row.sc-row.is-open { display: block; }
+      .pc-row.is-open > .sc-more { display: grid; grid-template-columns: 1.1fr 1fr 1.6fr; gap: 4px 24px; padding: 4px 14px 12px; font-size: 13px; color: rgb(var(--gray-700)); }
+      .sc-more h5 { margin-bottom: 4px; font-size: 12px; font-weight: 700; color: rgb(var(--gray-500)); }
+      .sc-more dl { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; } .sc-more dt { color: rgb(var(--gray-500)); }
+      .sc-more p { white-space: pre-line; line-height: 1.6; }
+      .sc-more > .sc-del { grid-column: 1 / -1; justify-self: end; }
+      main .sc-more button { height: 32px; min-height: 0; padding: 0 12px; border-radius: 999px; font-size: 13px; font-weight: 700; color: #dc2626; display: inline-flex; align-items: center; gap: 5px; }
+      main .sc-more button:hover { background: rgba(239, 68, 68, .14); } html.dark main .sc-more button { color: #fca5a5; }
+
+      /* Windows and the tools menu fade in and out. The transition also runs on closing because display itself is
+         transitioned; browsers without that support simply show and hide them as before. */
+      .fixed.inset-0:not(#lockScreen), #adminDropdownMenu { transition: opacity .2s ease, display .2s allow-discrete; }
+      .fixed.inset-0:not(#lockScreen) > div { transition: transform .24s var(--oui-ease); }
+      #adminDropdownMenu { transform-origin: top left; transition: opacity .16s ease, transform .18s var(--oui-ease), display .18s allow-discrete; }
+      .fixed.inset-0.hidden:not(#lockScreen), #adminDropdownMenu.hidden { opacity: 0; pointer-events: none; }
+      .fixed.inset-0.hidden:not(#lockScreen) > div { transform: translateY(14px) scale(.98); }
+      #adminDropdownMenu.hidden { transform: translateY(-6px) scale(.97); }
+      @starting-style {
+        .fixed.inset-0:not(#lockScreen):not(.hidden), #adminDropdownMenu:not(.hidden) { opacity: 0; }
+        .fixed.inset-0:not(#lockScreen):not(.hidden) > div { transform: translateY(14px) scale(.98); }
+        #adminDropdownMenu:not(.hidden) { transform: translateY(-6px) scale(.97); }
+      }
     }
   </style>
 </head>
@@ -1855,6 +1871,11 @@ html.dark [class~='text-teal-600'] { color: #2dd4bf !important; }
     // --- ICONS: <i data-lucide="..."> placeholders become crisp line icons ---
     const ic = (name, cls = '') => `<i data-lucide="${name}" class="${cls}"></i>`;
     // Older records keep emoji inside some saved values (e.g. "ذكر 👦"); show them without it.
+    // Weights are typed freely ("3.2", "3 كغ", "3 كغ و 100 غ"): add the unit only when none was typed.
+    function weightText(w) {
+      const t = convertArabicNumerals(w).trim();
+      return !t || /[^\d\s.,،٫]/.test(t) ? t : t + ' كغ';
+    }
     const noEmoji = (t) => String(t == null ? '' : t).replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B50}\u{FE0F}\u{200D}]/gu, '').replace(/\s{2,}/g, ' ').trim();
     // Drawn from the MutationObserver callback itself (a microtask, before the browser paints), so a
     // redraw never shows a frame with blank icons. Replacing the placeholders triggers the observer
@@ -3292,7 +3313,7 @@ html.dark [class~='text-teal-600'] { color: #2dd4bf !important; }
           <div class="p-2.5 pt-0 space-y-1.5">${ended.map((x) => {
             const o = pregOutcome(x.outcome);
             const gaEnd = x.lmp ? gestationalAgeAt(x.lmp, x.endDate) : '';
-            const baby = x.baby && x.baby.gender ? ` • ${ic('baby')} ${escapeHTML(noEmoji(x.baby.gender))}${x.baby.weight ? ' ' + escapeHTML(x.baby.weight) + ' كغ' : ''}` : '';
+            const baby = x.baby && x.baby.gender ? ` • ${ic('baby')} ${escapeHTML(noEmoji(x.baby.gender))}${x.baby.weight ? ' ' + escapeHTML(weightText(x.baby.weight)) : ''}` : '';
             return `<div class="bg-white rounded-xl border border-slate-200 p-2 flex flex-wrap justify-between gap-1">
               <span class="font-bold text-slate-900">${o ? ic(o.icon) + ' ' + o.label : 'انتهى'}${baby}</span>
               <span class="text-slate-500">${escapeHTML(x.endDate || '')}${gaEnd ? ` • <span dir="ltr">${escapeHTML(gaEnd)}</span> أسبوع` : ''}</span>
@@ -3407,7 +3428,7 @@ html.dark [class~='text-teal-600'] { color: #2dd4bf !important; }
       if (d.feeding) rows.push(['الإرضاع', escapeHTML(d.feeding)]);
       if (d.contraception) rows.push(['منع الحمل', escapeHTML(d.contraception)]);
       if (v.bp) rows.push(['الضغط', `<span dir="ltr">${escapeHTML(v.bp)}</span>`]);
-      if (v.weight) rows.push(['الوزن', `${escapeHTML(v.weight)} كغ`]);
+      if (v.weight) rows.push(['الوزن', escapeHTML(weightText(v.weight))]);
       if (!rows.length) return '';
       return `<div class="grid grid-cols-2 sm:grid-cols-3 gap-x-3 gap-y-1 text-[11px] text-slate-600">${rows.map(([k, val]) =>
         `<div>${k}: <strong class="text-slate-900">${val}</strong></div>`).join('')}</div>`;
@@ -3461,7 +3482,7 @@ html.dark [class~='text-teal-600'] { color: #2dd4bf !important; }
               ${s.anesthesia ? `<span>التخدير: <strong class="text-slate-900">${escapeHTML(s.anesthesia)}</strong></span>` : ''}
               ${s.anesthetist ? `<span>طبيب التخدير: <strong class="text-slate-900">${escapeHTML(s.anesthetist)}</strong></span>` : ''}
             </div>
-            ${s.babyGender ? `<div class="text-emerald-900 font-bold bg-white p-1.5 rounded-lg border border-emerald-100 inline-flex items-center gap-1">${ic('baby')} ${escapeHTML(noEmoji(s.babyGender))} • ${escapeHTML(s.babyWeight || '-')} كغ • ${escapeHTML(s.babyStatus || 'سليم')}</div>` : ''}
+            ${s.babyGender ? `<div class="text-emerald-900 font-bold bg-white p-1.5 rounded-lg border border-emerald-100 inline-flex items-center gap-1">${ic('baby')} ${escapeHTML(noEmoji(s.babyGender))} • ${escapeHTML(weightText(s.babyWeight) || '-')} • ${escapeHTML(s.babyStatus || 'سليم')}</div>` : ''}
             ${s.report ? `<p class="text-slate-800 bg-white p-2 rounded-xl border border-amber-100 whitespace-pre-line">${escapeHTML(s.report)}</p>` : ''}
             ${s.notes ? `<p class="text-slate-700 bg-white p-2 rounded-xl border border-amber-100 whitespace-pre-line"><strong>ملاحظات:</strong> ${escapeHTML(s.notes)}</p>` : ''}
           `;
@@ -5023,11 +5044,32 @@ const totalSurgCount = patients.reduce((acc, p) => acc + (p.surgeries?.length ||
 
     // --- Laptop table (hidden on phones and tablets, see "Laptop density") ---
     const openRows = new Set();   // rows left open stay open when a live update redraws the list
-    function togglePatientRow(line, id) {
-      const row = line.closest('.pc-row');
-      const open = row.classList.toggle('is-open');
+    function togglePatientRow(el, id) {
+      const row = el.closest('.pc-row'), more = row.querySelector('.pc-more');
+      const open = more.getAttribute('aria-expanded') !== 'true';
       if (open) openRows.add(id); else openRows.delete(id);
-      row.querySelector('.pc-more').setAttribute('aria-expanded', String(open));
+      more.setAttribute('aria-expanded', String(open));
+      // Slide between the current height (also mid-slide) and the target; the open content stays visible until closed.
+      const from = row.getBoundingClientRect().height;
+      if (row._slide) row._slide.cancel();
+      row._slide = null;
+      row.classList.toggle('is-open', open);
+      const to = row.getBoundingClientRect().height;
+      if (!row.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      row.classList.add('is-open');
+      row.classList.toggle('is-closing', !open);
+      row.style.overflow = 'hidden';
+      const slide = row._slide = row.animate([{ height: from + 'px' }, { height: to + 'px' }], { duration: open ? 260 : 200, easing: 'cubic-bezier(.22,1,.36,1)' });
+      row.querySelectorAll(':scope > [data-panel], :scope > .sc-more').forEach((x) => x.animate(
+        open ? [{ opacity: 0, transform: 'translateY(-6px)' }, { opacity: 1, transform: 'none' }] : [{ opacity: 1 }, { opacity: 0 }],
+        { duration: open ? 260 : 160, easing: 'ease-out', fill: open ? 'none' : 'forwards' }));
+      slide.onfinish = () => {
+        row._slide = null;
+        row.style.overflow = '';
+        row.classList.remove('is-closing');
+        row.classList.toggle('is-open', open);
+        row.querySelectorAll(':scope > [data-panel], :scope > .sc-more').forEach((x) => x.getAnimations().forEach((a) => a.cancel()));
+      };
     }
     function addListHead(grid) {   // column titles, once per screen
       if (currentRole !== 'doctor' || document.querySelector('#patientList .pc-cols')) return;
@@ -5165,7 +5207,7 @@ const totalSurgCount = patients.reduce((acc, p) => acc + (p.surgeries?.length ||
                 <span class="font-bold text-slate-800">${escapeHTML(latest.date)}</span>
                 ${latest.complaint && latest.complaint !== 'فحص ومتابعة' ? `<span>${escapeHTML(latest.complaint)}</span>` : ''}
                 ${latest.bp ? `<span dir="ltr" class="font-mono ${highBP ? 'text-red-600 font-bold' : ''}">BP ${escapeHTML(latest.bp)}</span>` : ''}
-                ${latest.weight ? `<span>${escapeHTML(latest.weight)} كغ</span>` : ''}
+                ${latest.weight ? `<span>${escapeHTML(weightText(latest.weight))}</span>` : ''}
                 ${latest.fee ? `<span class="text-emerald-700 font-bold font-mono">${Number(latest.fee).toLocaleString('en-US')} ل.س</span>` : ''}
               </div>
               ${latest.rx ? `<div title="${escapeHTML(latest.rx)}" class="bg-amber-50 border border-amber-200 rounded-lg px-2 py-1 text-slate-800 line-clamp-2 whitespace-pre-line">${escapeHTML(latest.rx)}</div>` : ''}
@@ -6856,12 +6898,18 @@ const totalSurgCount = patients.reduce((acc, p) => acc + (p.surgeries?.length ||
       // Sort descending by surgery date
       filtered.sort((a, b) => (b.date || '').localeCompare(a.date || '') || ((b.timestamp || 0) - (a.timestamp || 0)));
 
-      // Surgeries Stats Bar
-      const totalCS = allSurgList.filter(s => s.type.includes('قيصرية')).length;
-      const totalVD = allSurgList.filter(s => s.type.includes('ولادة طبيعية')).length;
-      const totalGyn = allSurgList.length - (totalCS + totalVD);
-
-      document.getElementById('queueStats').innerText = `قاعدة بيانات العمليات: إجمالي ${allSurgList.length} عمل جراحي (${totalCS} قيصرية | ${totalVD} ولادة طبيعية | ${totalGyn} جراحة نسائية)`;
+      // Totals: operations dated after today are planned, not done
+      const today = getTodayDateString();
+      const done = allSurgList.filter((x) => !(x.date > today));
+      const planned = allSurgList.length - done.length;
+      const totalCS = done.filter(s => s.type.includes('قيصرية')).length;
+      const totalVD = done.filter(s => s.type.includes('ولادة طبيعية')).length;
+      const totalGyn = done.length - (totalCS + totalVD);
+      document.getElementById('queueStats').innerText = [
+        `العمليات المنجزة: ${done.length}`,
+        totalCS ? `قيصرية: ${totalCS}` : '', totalVD ? `ولادة طبيعية: ${totalVD}` : '', totalGyn ? `جراحة نسائية: ${totalGyn}` : '',
+        planned ? `مجدولة لاحقاً: ${planned}` : ''
+      ].filter(Boolean).join(' | ');
 
       // Filter Chips Bar
       const filterBar = document.createElement('div');
@@ -6894,9 +6942,14 @@ const totalSurgCount = patients.reduce((acc, p) => acc + (p.surgeries?.length ||
       }
 
       // Render Surgery Record Cards
+      const table = document.createElement('div');
+      table.className = 'pc-list space-y-3';
+      table.innerHTML = '<div class="pc-cols sc-cols"><div>المريضة</div><div>العملية</div><div>التاريخ</div><div>المولود</div><div></div></div>';
+      container.appendChild(table);
       filtered.forEach((s) => {
         const card = document.createElement('div');
-        card.className = 'sc-row bg-white rounded-2xl p-3 shadow-2xs border border-slate-200 space-y-2.5';
+        const isPlanned = s.date > today;
+        card.className = `pc-row sc-row ${isPlanned ? 'is-waiting' : ''} ${openRows.has(s.id) ? 'is-open' : ''} bg-white rounded-2xl p-3 shadow-2xs border border-slate-200 space-y-2.5`;
         const meta = [
           s.hospital ? [ 'hospital', s.hospital ] : null,
           s.anesthesia ? [ 'syringe', s.anesthesia.replace(/\s*\(.*\)/, '') ] : null,
@@ -6909,13 +6962,13 @@ const totalSurgCount = patients.reduce((acc, p) => acc + (p.surgeries?.length ||
             <div class="min-w-0 flex-1">
               <div class="flex items-start justify-between gap-2">
                 <h4 class="text-[15px] font-black text-slate-900 leading-snug">${escapeHTML(s.patient.name)}</h4>
-                <span class="text-[11px] font-bold text-slate-500 font-mono shrink-0 mt-0.5">${escapeHTML(s.date)}</span>
+                <span class="text-[11px] font-bold text-slate-500 font-mono shrink-0 mt-0.5">${isPlanned ? '<span class="font-sans text-amber-700">مجدولة</span> ' : ''}<span dir="ltr">${escapeHTML(s.date)}</span></span>
               </div>
               <div class="mt-1"><span class="inline-block bg-amber-50 text-amber-900 border border-amber-200 text-[11px] font-bold px-2 py-0.5 rounded-md">${escapeHTML(s.type)}</span></div>
             </div>
           </div>
           ${meta.length ? `<div class="flex flex-wrap gap-1.5">${meta.map(([i, t]) => `<span class="inline-flex items-center gap-1 text-[11px] text-slate-700 bg-slate-50 border border-slate-200 rounded-lg px-2 py-1">${ic(i, 'text-slate-400')} ${escapeHTML(t)}</span>`).join('')}</div>` : ''}
-          ${s.babyGender ? `<div class="flex flex-wrap items-center gap-x-3 gap-y-1 bg-pink-50 border border-pink-200 rounded-xl px-2.5 py-1.5 text-xs text-pink-900">${ic('baby')} <strong>${escapeHTML(s.babyGender)}</strong>${s.babyWeight ? `<span>${escapeHTML(s.babyWeight)} كغ</span>` : ''}${s.babyStatus ? `<span>${escapeHTML(s.babyStatus)}</span>` : ''}</div>` : ''}
+          ${s.babyGender ? `<div class="flex flex-wrap items-center gap-x-3 gap-y-1 bg-pink-50 border border-pink-200 rounded-xl px-2.5 py-1.5 text-xs text-pink-900">${ic('baby')} <strong>${escapeHTML(s.babyGender)}</strong>${s.babyWeight ? `<span>${escapeHTML(weightText(s.babyWeight))}</span>` : ''}${s.babyStatus ? `<span>${escapeHTML(s.babyStatus)}</span>` : ''}</div>` : ''}
           ${s.report || s.notes ? `
             <details class="bg-slate-50 border border-slate-200 rounded-xl text-xs">
               <summary class="cursor-pointer select-none px-2.5 py-2 font-bold text-slate-700 inline-flex items-center gap-1.5">${ic('file-text')} التقرير والملاحظات</summary>
@@ -6926,9 +6979,39 @@ const totalSurgCount = patients.reduce((acc, p) => acc + (p.surgeries?.length ||
             <button onclick="openSurgeryModal(${jsArg(s.patient.id)}, ${jsArg(s.id)})" class="h-9 bg-amber-50 hover:bg-amber-100 text-amber-900 rounded-xl text-xs font-bold border border-amber-200 inline-flex items-center justify-center gap-1">${ic('pencil')} تعديل</button>
             <button onclick="deleteSurgeryRecord(${jsArg(s.patient.id)}, ${jsArg(s.id)})" class="h-9 bg-red-50 hover:bg-red-100 text-red-700 rounded-xl text-xs font-bold border border-red-200 inline-flex items-center justify-center gap-1">${ic('trash-2')} حذف</button>
           </div>
+          ${surgeryLineHTML(s, isPlanned)}
         `;
-        container.appendChild(card);
+        table.appendChild(card);
       });
+    }
+
+    // One operation as a table row for laptops; the rest of its record opens underneath.
+    function surgeryLineHTML(s, isPlanned) {
+      const pid = jsArg(s.patient.id), sid = jsArg(s.id);
+      const days = isPlanned ? daysBetween(getTodayDateString(), s.date) : 0;
+      const type = s.type.replace(/\s*\([^)]*\)\s*$/, '');
+      const gender = s.babyGender ? noEmoji(s.babyGender).trim() : '';
+      const row = (k, v) => (v ? `<dt>${k}</dt><dd>${escapeHTML(v)}</dd>` : '');
+      const facts = row('العملية', s.type) + row('المشفى', s.hospital) + row('الجرّاح', s.surgeon) + row('التخدير', s.anesthesia) + row('طبيب التخدير', s.anesthetist);
+      const baby = row('الجنس', gender) + row('الوزن', weightText(s.babyWeight)) + row('الحالة', s.babyStatus);
+      const text = [s.report, s.notes].filter(Boolean).map(escapeHTML).join('\n');
+      return `<div class="pc-line sc-line" onclick="if (!event.target.closest('button')) togglePatientRow(this, ${sid})">
+            <div><button type="button" class="pc-a is-name block max-w-full text-right" title="${escapeHTML(s.patient.name)}" onclick="openDoctorModal(${pid})">${escapeHTML(s.patient.name)}</button></div>
+            <div title="${escapeHTML(s.type)}"><div class="pc-a">${escapeHTML(type)}</div><div class="pc-b">${escapeHTML(s.hospital || '')}</div></div>
+            <div><div class="pc-a">${dayWord(s.date)}</div>${isPlanned ? `<div class="pc-b"><span class="pc-wait">${days === 1 ? 'مجدولة' : `مجدولة، بعد ${days} ${days > 10 ? 'يوماً' : 'أيام'}`.replace('بعد 2 أيام', 'بعد يومين')}</span></div>` : ''}</div>
+            <div><div class="pc-a">${gender ? escapeHTML([gender, weightText(s.babyWeight)].filter(Boolean).join(' · ')) : '<span class="pc-b">–</span>'}</div><div class="pc-b" title="${escapeHTML(s.babyStatus || '')}">${gender ? escapeHTML(s.babyStatus || '') : ''}</div></div>
+            <div class="pc-do">
+              <button type="button" onclick="openSurgeryModal(${pid}, ${sid})">تعديل</button>
+              <button type="button" onclick="openDoctorModal(${pid})">الملف</button>
+              <button type="button" class="pc-more" title="التفاصيل" aria-label="التفاصيل" aria-expanded="${openRows.has(s.id)}" onclick="togglePatientRow(this, ${sid})">${ic('chevron-down')}</button>
+            </div>
+          </div>
+          <div class="sc-more">
+            <div><h5>تفاصيل العملية</h5><dl>${facts}</dl></div>
+            <div><h5>المولود</h5>${baby ? `<dl>${baby}</dl>` : '–'}</div>
+            <div><h5>التقرير والملاحظات</h5><p>${text || 'لم يُكتب تقرير.'}</p></div>
+            <button type="button" class="sc-del" onclick="deleteSurgeryRecord(${pid}, ${sid})">${ic('trash-2')} حذف العملية</button>
+          </div>`;
     }
 
     function applyRoleUI() {
