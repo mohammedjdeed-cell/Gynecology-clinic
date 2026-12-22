@@ -436,6 +436,7 @@ html.dark [class~='text-teal-600'] { color: #2dd4bf !important; }
     .oui-co-0 { --h: 215; } .oui-co-1 { --h: 270; } .oui-co-2 { --h: 35; } .oui-co-3 { --h: 155; }
     .oui-co-4 { --h: 345; } .oui-co-5 { --h: 240; } .oui-co-6 { --h: 190; } .oui-co-7 { --h: 175; }
 
+    .pc-cols, .pc-line { display: none; }
     /* ----- Laptop density: a mouse and a wide window -----
        Touch-sized controls and stacked cards waste a laptop screen. Here the controls shrink, the page
        head fits on two lines and each patient is one table-like row with everything visible at once.
@@ -466,38 +467,61 @@ html.dark [class~='text-teal-600'] { color: #2dd4bf !important; }
       main button[class*="h-9"], main button[class*="h-10"] { height: 34px; }
       input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]), select { min-height: 38px; }
 
-      /* Patient rows: name | summary | last visit | contact | actions */
+      /* Doctor's patient list: a plain table. One line per patient answers who, why, when last and when next;
+         clicking a row opens the rest (visit, prescription, contact) underneath it. */
       .pc-grid { grid-template-columns: minmax(0, 1fr); gap: 5px; }
       .pc-list { padding: 0; }
-      .pc-list > * + * { margin-top: 5px !important; }
       main [class~="bg-white"][class*="rounded-"]:is(.pc, .sc-row, .td-stat, .fl-bar, .bk-card), #mainArea > #statsBar, .pc-day { border-radius: 14px !important; }
       .pc, .sc-row { padding: 5px 10px; }
       .pc-day { padding: 5px 12px; }
       .pc > * + *, .sc-row > * + * { margin-top: 0 !important; }
-      .pc-row { display: grid; align-items: center; gap: 4px 10px; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1.25fr) minmax(0, 1.65fr) minmax(0, 1.1fr) auto; }
       .pc-head { align-items: center; }
       .pc-head > button { min-width: 50px; min-height: 44px; padding: 3px 6px; gap: 2px; border-radius: 12px !important; }
-      .pc-head > div { display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: 8px; }
       .pc-head > div > * { margin-top: 0; }
-      .pc-head > div > div > * { white-space: nowrap; }
-      .pc-head > div > p { grid-row: 2; grid-column: 1 / -1; -webkit-line-clamp: 1; }
-      .pc-tabs { display: none; }
-      /* Row text stops growing at 13px, so a large browser font does not break a row over many lines */
-      .pc-row > [data-panel], .pc-row > [data-panel] *, .pc-actions button, .sc-actions button, .pc-head p { font-size: min(.75rem, 13px); }
-      .pc-row > [data-panel] > .flex { gap: 2px 8px; }
-      .pc-row > [data-panel] { display: block !important; min-height: 0; }
-      .pc-row > [data-panel="contact"] { display: flex !important; flex-wrap: wrap; align-items: center; gap: 0 8px; }
-      .pc-row > [data-panel] > * { margin-top: 0 !important; }
-      .pc-row > [data-panel="contact"] > :nth-child(n+2) { order: 2; }
-      .pc-row > [data-panel="contact"] > button:last-child { order: 1; width: 28px; height: 26px; min-height: 0; padding: 0; justify-content: center; gap: 0; font-size: 0; }
-      .pc-row > [data-panel="contact"] > button svg { width: 16px; height: 16px; }
-      .pc-row > [data-panel="last"] > div:first-child:not(.text-slate-400)::before { content: "آخر زيارة"; color: rgb(var(--gray-500)); margin-inline-end: -4px; }
-      .pc-row > [data-panel="last"] > .line-clamp-2 { -webkit-line-clamp: 1; white-space: normal; padding-block: 0; }
-      .pc-row > [data-panel="last"] > .text-slate-400 { visibility: hidden; }
-      .pc-actions { display: flex; }
-      .pc-actions button { padding-inline: 12px; white-space: nowrap; }
-      .pc-wide { grid-column: 1 / -1; order: 1; padding-block: 3px; }
-      button.pc-wide { width: auto; justify-self: end; padding-inline: 14px; }
+
+      .pc-grid:has(> .pc-row), .pc-list:has(> .pc-row) { display: block; background: var(--surface); border-radius: 14px; overflow: hidden; }
+      main .pc-row[class~="bg-white"][class*="rounded-"] { border-radius: 0 !important; border: 0 !important; margin: 0 !important; padding: 0; background: transparent !important; box-shadow: none !important; }
+      main .pc-row + .pc-row[class~="bg-white"][class*="rounded-"] { border-top: 1px solid rgb(var(--gray-200)) !important; }
+      .pc-row > * { display: none; }
+      .pc-cols, .pc-row > .pc-line { display: grid; align-items: center; column-gap: 16px; padding: 7px 14px;
+        grid-template-columns: 52px minmax(0, 1.25fr) minmax(0, 1.5fr) minmax(0, .75fr) minmax(0, .75fr) 270px; }
+      .pc-cols { padding-block: 6px; font-size: 12px; font-weight: 600; color: rgb(var(--gray-500)); border-bottom: 1px solid rgb(var(--gray-200)); }
+      .pc-row > .pc-line { cursor: pointer; }
+      .pc-row > .pc-line:hover { background: rgb(var(--gray-50)); }
+      .pc-row.is-waiting > .pc-line { box-shadow: inset -4px 0 0 #f59e0b; }
+      .pc-row.is-risk > .pc-line { box-shadow: inset -4px 0 0 #ef4444; }
+      .pc-line > div { min-width: 0; }
+      .pc-a, .pc-b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.45; }
+      .pc-a { font-size: 14px; color: rgb(var(--gray-800)); }
+      .pc-b { font-size: 12.5px; color: rgb(var(--gray-500)); }
+      .pc-a.is-name { font-size: 15px; font-weight: 700; color: rgb(var(--gray-900)); }
+      .pc-a.is-name:hover { color: rgb(var(--brand-600)); }
+      .pc-flag { color: #dc2626; font-weight: 700; } html.dark .pc-flag { color: #fca5a5; }
+      .pc-wait { color: #b45309; font-weight: 700; } html.dark .pc-wait { color: #fcd34d; }
+      .pc-fee { color: #047857; font-weight: 700; } html.dark .pc-fee { color: #6ee7b7; }
+      .pc-preg { color: #be185d; } html.dark .pc-preg { color: #f9a8d4; }
+      .pc-num { width: 52px; text-align: center; border-radius: 10px; padding: 3px 0; line-height: 1.15; background: rgb(var(--gray-100)); color: rgb(var(--gray-700)); }
+      .pc-num b { display: block; font-size: 16px; } .pc-num span { display: block; font-size: 10px; overflow: hidden; white-space: nowrap; }
+      .pc-num.is-preg { background: rgba(236, 72, 153, .12); color: #be185d; } html.dark .pc-num.is-preg { color: #f9a8d4; }
+      .pc-do { display: flex; justify-content: flex-end; align-items: center; gap: 6px; }
+      main .pc-do button { height: 34px; min-height: 0; padding: 0 12px; border-radius: 999px; font-size: 13px; font-weight: 700; white-space: nowrap; color: rgb(var(--gray-700)); display: inline-flex; align-items: center; justify-content: center; gap: 4px; }
+      main .pc-do button:hover { background: rgb(var(--gray-200)); }
+      main .pc-do button.is-main { background: rgb(var(--brand-100)); color: rgb(var(--brand-800)); }
+      html.dark main .pc-do button.is-main { color: #bff0f7; }
+      main .pc-row.is-waiting .pc-do button.is-main, main .pc-line:hover button.is-main { background: rgb(var(--brand-800)); color: #fff; }
+      main .pc-do button.is-birth { background: #db2777; color: #fff; }
+      main .pc-do button.pc-more { width: 34px; padding: 0; }
+      .pc-more svg { transition: transform .15s; }
+      .pc-row.is-open .pc-more svg { transform: rotate(180deg); }
+      .pc-row.is-open { display: grid; grid-template-columns: 1.2fr 1.5fr 1.2fr; }
+      .pc-row.is-open > .pc-line { grid-column: 1 / -1; order: -1; }
+      .pc-row.is-open > [data-panel] { display: block; padding: 4px 14px 12px; font-size: 13px; min-height: 0; }
+      .pc-row.is-open > [data-panel]::before { display: block; margin-bottom: 4px; font-size: 12px; font-weight: 700; color: rgb(var(--gray-500)); }
+      .pc-row > [data-panel="sum"]::before { content: "الملخص"; }
+      .pc-row > [data-panel="last"]::before { content: "آخر زيارة والوصفة"; }
+      .pc-row > [data-panel="contact"]::before { content: "التواصل"; }
+      .pc-row > [data-panel="last"] > .line-clamp-2 { -webkit-line-clamp: none; }
+
       /* Reception: short cards without clinical columns, side by side */
       .pc-grid:has(> .pc:not(.pc-row)) { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
       .pc:not(.pc-row) > .pc-wide { margin-top: 5px !important; }
@@ -523,7 +547,7 @@ html.dark [class~='text-teal-600'] { color: #2dd4bf !important; }
       .sc-row { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 12px; }
       .sc-row > div:first-child { flex: 1 1 320px; align-items: center; }
       .sc-row > .sc-actions { display: flex; margin-inline-start: auto; }
-      .sc-actions button { padding-inline: 12px; }
+      .sc-actions button { padding-inline: 12px; font-size: min(.75rem, 13px); }
       .sc-row > details > summary { padding-block: 5px; }
       .sc-row > div:first-child > .icon-tile { width: 40px; height: 40px; }
       .sc-row > details[open] { flex-basis: 100%; order: 9; }
@@ -4718,6 +4742,7 @@ html.dark [class~='text-teal-600'] { color: #2dd4bf !important; }
         }
         const grid = document.createElement('div');
         grid.className = 'pc-grid grid grid-cols-1 lg:grid-cols-2 gap-2';
+        if (items.length) addListHead(grid);
         items.forEach((it, i) => grid.appendChild(createPatientCardElement(it.p || it, i, { note: note ? note(it) : '', overdue: !!(it.p && it.days !== undefined && it.days < 0) })));
         box.appendChild(grid);
         list.appendChild(box);
@@ -4916,10 +4941,11 @@ const totalSurgCount = patients.reduce((acc, p) => acc + (p.surgeries?.length ||
       }
     }
 
-    // Cards: one column on phones; with a mouse on a wide screen each is a compact row (see "Laptop density").
+    // Cards: one column on phones; with a mouse on a wide screen the list is a table (see "Laptop density").
     function cardGrid(parent) {
       const g = document.createElement('div');
       g.className = 'pc-grid grid grid-cols-1 lg:grid-cols-2 gap-3 items-start';
+      addListHead(g);
       parent.appendChild(g);
       return g;
     }
@@ -4988,6 +5014,64 @@ const totalSurgCount = patients.reduce((acc, p) => acc + (p.surgeries?.length ||
       `;
     }
 
+    // Reception writes the marital status ("عازبة", "مطلقة"...) in the husband field when there is no husband.
+    function husbandHTML(text) {
+      const t = String(text || '').trim();
+      return /^(عازبة|عازبه|عزباء|آنسة|انسة|آنسه|انسه|مطلقة|مطلقه|أرملة|ارملة|أرمله|ارمله)(?=\s|$)/.test(t)
+        ? `<strong>${escapeHTML(t)}</strong>` : `زوجها: <strong>${escapeHTML(t)}</strong>`;
+    }
+
+    // --- Laptop table (hidden on phones and tablets, see "Laptop density") ---
+    const openRows = new Set();   // rows left open stay open when a live update redraws the list
+    function togglePatientRow(line, id) {
+      const row = line.closest('.pc-row');
+      const open = row.classList.toggle('is-open');
+      if (open) openRows.add(id); else openRows.delete(id);
+      row.querySelector('.pc-more').setAttribute('aria-expanded', String(open));
+    }
+    function addListHead(grid) {   // column titles, once per screen
+      if (currentRole !== 'doctor' || document.querySelector('#patientList .pc-cols')) return;
+      const h = document.createElement('div');
+      h.className = 'pc-cols';
+      h.innerHTML = '<div></div><div>المريضة</div><div>السبب والحالة</div><div>آخر زيارة</div><div>الموعد القادم</div><div></div>';
+      grid.appendChild(h);
+    }
+    function dayWord(d) {
+      const t = getTodayDateString();
+      return d === t ? 'اليوم' : (d === addDaysIso(t, -1) ? 'أمس' : (d === addDaysIso(t, 1) ? 'غداً' : `<span dir="ltr">${escapeHTML(d || '')}</span>`));
+    }
+    function patientLineHTML(p, o) {
+      const id = jsArg(p.id), v = o.latest;
+      const usual = (c) => !c || c === 'فحص ومتابعة' || c === 'فحص أولي وفتح ملف';
+      const story = (p.story || '').trim() || storyFallback(p);
+      const why = o.isWaiting && !usual(p.complaint) ? p.complaint : (v && v.diagnosis) || (v && !usual(v.complaint) && v.complaint) || story;
+      const state = [
+        o.edd ? `<span class="pc-preg">حمل، الولادة ${dayWord(o.edd)}</span>` : (o.k ? escapeHTML(o.k.label) : ''),
+        // The written main complaint only; the fallback just repeats the last visit.
+        (p.story || '').trim() && !story.includes(why) && !why.includes(story) && !(o.k && o.k.label === story) ? escapeHTML(story) : ''
+      ].filter(Boolean).join(' · ');
+      const who = [
+        p.isHighRisk ? '<span class="pc-flag">خطورة عالية</span>' : '',
+        (p.allergies || '').trim() ? '<span class="pc-flag">تحسس</span>' : '',
+        o.abnormal ? '<span class="pc-flag">تحاليل خارج المجال</span>' : '',
+        o.note ? `<span class="pc-wait">${escapeHTML(o.note)}</span>` : (o.isWaiting ? '<span class="pc-wait">بالانتظار</span>' : ''),
+        o.age ? `${escapeHTML(String(o.age))} سنة` : ''
+      ].filter(Boolean).join(' · ');
+      const fee = v ? (v.fee ? `<span class="pc-fee">${Number(v.fee).toLocaleString('en-US')} ل.س</span>` : (activeTab === 'weekly' ? 'بلا كشفية' : '')) : '';
+      return `<div class="pc-line" onclick="if (!event.target.closest('button')) togglePatientRow(this, ${id})">
+          <div class="pc-num ${o.ga ? 'is-preg' : ''}"><b>${o.big === null ? '–' : escapeHTML(String(o.big))}</b><span>${o.small}</span></div>
+          <div><button type="button" class="pc-a is-name block max-w-full text-right" title="${escapeHTML(p.name)}" onclick="openDoctorModal(${id})">${escapeHTML(p.name)}</button><div class="pc-b">${who}</div></div>
+          <div title="${escapeHTML([why, story !== why ? story : ''].filter(Boolean).join('\n'))}"><div class="pc-a">${why ? escapeHTML(why) : '–'}</div><div class="pc-b">${state}</div></div>
+          <div><div class="pc-a">${v ? dayWord(v.date) : 'لا زيارات'}</div><div class="pc-b">${fee}</div></div>
+          <div class="pc-a">${o.next && o.next >= getTodayDateString() ? dayWord(o.next) : '<span class="pc-b">–</span>'}</div>
+          <div class="pc-do">
+            ${o.overdue ? `<button type="button" class="is-birth" onclick="openQuickDelivery(${id})">تسجيل ولادة</button>` : `<button type="button" class="is-main" onclick="openNewVisitModal(${id})">${ic('plus')} زيارة جديدة</button>`}
+            <button type="button" onclick="openDoctorModal(${id})">الملف</button>
+            <button type="button" class="pc-more" title="التفاصيل" aria-label="التفاصيل" aria-expanded="${openRows.has(p.id)}" onclick="togglePatientRow(this, ${id})">${ic('chevron-down')}</button>
+          </div>
+        </div>`;
+    }
+
     // --- 19. UNIFIED MODERN PATIENT CARD (TOUCH-FRIENDLY & NO OVERLAPS) ---
     function cardTab(btn, name) {
       const card = btn.closest('[data-card]');
@@ -5020,13 +5104,13 @@ const totalSurgCount = patients.reduce((acc, p) => acc + (p.surgeries?.length ||
       else { big = null; small = 'جديدة'; tone = 'bg-amber-50 text-amber-700 border border-amber-200'; }
 
       card.dataset.card = '1';
-      card.className = `pc ${isDoctor ? 'pc-row' : ''} bg-white rounded-2xl p-3 shadow-2xs border ${p.isHighRisk ? 'border-red-300' : (isWaiting ? 'border-amber-300' : 'border-slate-200')} space-y-2.5`;
+      card.className = `pc ${isDoctor ? 'pc-row' : ''} ${isWaiting ? 'is-waiting' : ''} ${p.isHighRisk ? 'is-risk' : ''} ${isDoctor && openRows.has(p.id) ? 'is-open' : ''} bg-white rounded-2xl p-3 shadow-2xs border ${p.isHighRisk ? 'border-red-300' : (isWaiting ? 'border-amber-300' : 'border-slate-200')} space-y-2.5`;
 
       const tel = p.phone ? convertArabicNumerals(p.phone).replace(/[^\d+]/g, '') : '';
       const contactRows = [
         p.phone ? `<a href="tel:${escapeHTML(tel)}" class="flex items-center gap-2 font-bold text-slate-800">${ic('phone', 'text-emerald-600')} <span dir="ltr" class="font-mono">${escapeHTML(p.phone)}</span></a>` : '',
         p.phone2 ? `<a href="tel:${escapeHTML(convertArabicNumerals(p.phone2).replace(/[^\d+]/g, ''))}" class="flex items-center gap-2 text-slate-700">${ic('phone-forwarded', 'text-slate-400')} <span dir="ltr" class="font-mono">${escapeHTML(p.phone2)}</span></a>` : '',
-        p.husband ? `<div class="flex items-center gap-2 text-slate-700">${ic('user', 'text-slate-400')} زوجها: <strong>${escapeHTML(p.husband)}</strong>${p.husbandPhone ? ` <span dir="ltr" class="font-mono text-slate-500">${escapeHTML(p.husbandPhone)}</span>` : ''}</div>` : '',
+        p.husband ? `<div class="flex items-center gap-2 text-slate-700">${ic('user', 'text-slate-400')} ${husbandHTML(p.husband)}${p.husbandPhone ? ` <span dir="ltr" class="font-mono text-slate-500">${escapeHTML(p.husbandPhone)}</span>` : ''}</div>` : '',
         p.motherName ? `<div class="flex items-center gap-2 text-slate-700">${ic('heart', 'text-slate-400')} الأم: <strong>${escapeHTML(p.motherName)}</strong></div>` : '',
         p.address ? `<div class="flex items-center gap-2 text-slate-700">${ic('map-pin', 'text-slate-400')} ${escapeHTML(p.address)}</div>` : ''
       ].filter(Boolean).join('');
@@ -5038,6 +5122,8 @@ const totalSurgCount = patients.reduce((acc, p) => acc + (p.surgeries?.length ||
         nextVisit && nextVisit >= getTodayDateString() ? `<span class="inline-flex items-center gap-1 text-purple-700 font-bold">${ic('calendar-clock')} ${escapeHTML(nextVisit)}</span>` : ''
       ].filter(Boolean);
 
+      const line = isDoctor ? patientLineHTML(p, { latest, k, ga, big, small, age, isWaiting, note: opts.note, overdue: opts.overdue, next: nextVisit,
+        abnormal: !!abnormalLabs, edd: ga ? addDaysIso(preg.lmp, 280) : '' }) : '';
       card.innerHTML = `
         <div class="pc-head flex items-start gap-2.5">
           <button type="button" ${isDoctor ? `onclick="openDoctorModal(${jsArg(p.id)})"` : ''} class="min-w-[3.4rem] min-h-[3.4rem] px-1.5 py-1.5 rounded-2xl shrink-0 flex flex-col items-center justify-center gap-1 ${tone}">
@@ -5069,7 +5155,7 @@ const totalSurgCount = patients.reduce((acc, p) => acc + (p.surgeries?.length ||
           </div>
 
           <div data-panel="sum" class="text-xs min-h-[40px] space-y-1.5">
-            ${summaryRows.length ? `<div class="flex flex-wrap items-center gap-x-2 gap-y-1">${summaryRows.join('')}</div>` : `<div class="text-slate-400">لا توجد زيارات بعد.</div>`}
+            ${summaryRows.length ? `<div class="flex flex-wrap items-center gap-x-2 gap-y-1">${summaryRows.join('')}</div>` : `<div class="text-slate-400">${latest ? 'لم يُسجل تشخيص في آخر زيارة.' : 'لا توجد زيارات بعد.'}</div>`}
             ${abnormalLabs ? `<div class="flex flex-wrap gap-1.5 items-center"><span class="text-[11px] font-bold text-red-700">خارج المجال:</span>${abnormalLabs}</div>` : ''}
           </div>
 
@@ -5095,6 +5181,7 @@ const totalSurgCount = patients.reduce((acc, p) => acc + (p.surgeries?.length ||
             <button onclick="openNewVisitModal(${jsArg(p.id)})" class="h-10 bg-rose-800 hover:bg-rose-900 text-white rounded-xl font-bold text-xs inline-flex items-center justify-center gap-1.5 active:scale-95 transition">${ic('plus')} زيارة جديدة</button>
             <button onclick="openDoctorModal(${jsArg(p.id)})" class="h-10 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-xl font-bold text-xs border border-slate-200 inline-flex items-center justify-center gap-1.5">${ic('folder-open')} الملف</button>
           </div>
+          ${line}
           ${opts.overdue ? `<button onclick="openQuickDelivery(${jsArg(p.id)})" class="pc-wide w-full h-10 rounded-xl bg-pink-600 hover:bg-pink-700 text-white font-bold text-xs inline-flex items-center justify-center gap-1.5">${ic('clipboard-check')} تسجيل الولادة (قيصرية / طبيعية / مكان آخر)</button>` : ''}
         ` : ''}
       `;
@@ -5167,6 +5254,7 @@ const totalSurgCount = patients.reduce((acc, p) => acc + (p.surgeries?.length ||
         `;
 
         const cardsContainer = dateSection.querySelector('div:last-child');
+        addListHead(cardsContainer);
         groupList.forEach((x, index) => {
           cardsContainer.appendChild(createPatientCardElement(x.p, index, { dayVisit: x.dayVisit }));
         });
