@@ -1,7 +1,7 @@
 // sw.js - Offline Cache Engine
 // CACHE_NAME is set by `npm run release` from a hash of the app's files, so a release that changes
 // anything makes installed phones drop the old copy. Don't edit it by hand.
-const CACHE_NAME = 'obgyn-0e1c7ffed381';
+const CACHE_NAME = 'obgyn-d877d072b3f1';
 
 const APP_SHELL = [
   './',
