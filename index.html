@@ -480,7 +480,7 @@ html.dark [class~='text-teal-600'] { color: #2dd4bf !important; }
       .pc-head > div > * { margin-top: 0; }
 
       .pc-grid:has(> .pc-row), .pc-list:has(> .pc-row) { display: block; background: var(--surface); border-radius: 14px; overflow: hidden; }
-      main .pc-row[class~="bg-white"][class*="rounded-"] { border-radius: 0 !important; border: 0 !important; margin: 0 !important; padding: 0; background: var(--surface) !important; box-shadow: none !important; }
+      main .pc-row[class~="bg-white"][class*="rounded-"] { border-radius: 0 !important; border: 0 !important; margin: 0 !important; padding: 0; background: transparent !important; box-shadow: none !important; }
       main .pc-row + .pc-row[class~="bg-white"][class*="rounded-"] { border-top: 1px solid rgb(var(--gray-200)) !important; }
       .pc-row > * { display: none; }
       .pc-cols, .pc-row > .pc-line { display: grid; align-items: center; column-gap: 16px; padding: 7px 14px;
@@ -5106,53 +5106,32 @@ const totalSurgCount = patients.reduce((acc, p) => acc + (p.surgeries?.length ||
 
     // --- Laptop table (hidden on phones and tablets, see "Laptop density") ---
     const openRows = new Set();   // rows left open stay open when a live update redraws the list
-    let rowSlide = null;   // the slide in progress; one at a time
     function togglePatientRow(el, id) {
       const row = el.closest('.pc-row'), more = row.querySelector('.pc-more');
       const open = more.getAttribute('aria-expanded') !== 'true';
       if (open) openRows.add(id); else openRows.delete(id);
       more.setAttribute('aria-expanded', String(open));
-      if (rowSlide && rowSlide.row === row) {   // clicked again mid-slide: run it backwards
-        rowSlide.open = open;
-        row.classList.toggle('is-closing', !open);
-        rowSlide.anims.forEach((a) => a.reverse());
-        return;
-      }
-      if (rowSlide) rowSlide.end();
-      if (!row.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) { row.classList.toggle('is-open', open); return; }
-
-      // The page is laid out once, with the row open. What lies below then moves over the details as a drawer,
-      // using transforms only: animating the height redrew the whole list on every frame.
-      const line = row.querySelector('.pc-line'), vh = window.innerHeight;
+      // Slide between the current height (also mid-slide) and the target; the open content stays visible until closed.
+      const from = row.getBoundingClientRect().height;
+      if (row._slide) row._slide.cancel();
+      row._slide = null;
+      row.classList.toggle('is-open', open);
+      const to = row.getBoundingClientRect().height;
+      if (!row.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
       row.classList.add('is-open');
       row.classList.toggle('is-closing', !open);
-      const shift = row.getBoundingClientRect().bottom - line.getBoundingClientRect().bottom;
-      const main = document.getElementById('mainArea'), grid = row.parentElement, below = [];
-      for (let n = row; n && n !== main; n = n.parentElement) {
-        for (let s = n.nextElementSibling; s; s = s.nextElementSibling) {
-          const r = s.getBoundingClientRect();
-          if (r.top - shift > vh) break;
-          if (r.height) below.push(s);
-        }
-      }
-      const gridEnds = grid.getBoundingClientRect().bottom - shift < vh;
-      // Closing at the very end of the page: the page gets shorter and the browser scrolls back by this much.
-      const pull = open ? 0 : Math.min(window.scrollY, Math.max(0, window.scrollY + vh - (document.documentElement.scrollHeight - shift)));
-
-      const opts = { duration: open ? 240 : 200, easing: 'cubic-bezier(.32,.72,0,1)', fill: 'both' };
-      const run = (node, shut, opened) => node.animate(open ? [shut, opened] : [opened, shut], opts);
-      const anims = below.map((n) => run(n, { transform: `translateY(${-shift}px)` }, { transform: 'translateY(0)' }));
-      row.querySelectorAll(':scope > [data-panel], :scope > .sc-more').forEach((n) => anims.push(run(n, { opacity: 0 }, { opacity: 1 })));
-      if (gridEnds) anims.push(run(grid, { clipPath: `inset(0 0 ${shift}px 0 round 14px)` }, { clipPath: 'inset(0 0 0 0 round 14px)' }));
-      if (pull) anims.push(run(main, { transform: `translateY(${pull}px)` }, { transform: 'translateY(0)' }));
-
-      const slide = rowSlide = { row, anims, open, end() {
-        if (rowSlide === slide) rowSlide = null;
+      row.style.overflow = 'hidden';
+      const slide = row._slide = row.animate([{ height: from + 'px' }, { height: to + 'px' }], { duration: open ? 260 : 200, easing: 'cubic-bezier(.22,1,.36,1)' });
+      row.querySelectorAll(':scope > [data-panel], :scope > .sc-more').forEach((x) => x.animate(
+        open ? [{ opacity: 0, transform: 'translateY(-6px)' }, { opacity: 1, transform: 'none' }] : [{ opacity: 1 }, { opacity: 0 }],
+        { duration: open ? 260 : 160, easing: 'ease-out', fill: open ? 'none' : 'forwards' }));
+      slide.onfinish = () => {
+        row._slide = null;
+        row.style.overflow = '';
         row.classList.remove('is-closing');
-        row.classList.toggle('is-open', slide.open);
-        anims.forEach((a) => { a.onfinish = null; a.cancel(); });
-      } };
-      anims[0].onfinish = slide.end;
+        row.classList.toggle('is-open', open);
+        row.querySelectorAll(':scope > [data-panel], :scope > .sc-more').forEach((x) => x.getAnimations().forEach((a) => a.cancel()));
+      };
     }
     function addListHead(grid) {   // column titles, once per screen
       if (currentRole !== 'doctor' || document.querySelector('#patientList .pc-cols')) return;
