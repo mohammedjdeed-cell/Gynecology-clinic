@@ -18,11 +18,13 @@
   <!-- Tailwind is built ahead of time (npm run release); see tailwind.config.js -->
   <link rel="stylesheet" href="./css/tailwind.css">
   <script>
-    // Theme: 'system' (default), 'light' or 'dark'; remembered on this device.
+    // Theme: 'light' (default), 'dark' or 'system' (follows the device); an explicit choice is remembered on this device.
     (function () {
       var KEY = 'clinic_theme_v1';
       var mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
-      function pref() { try { return localStorage.getItem(KEY) || 'system'; } catch (e) { return 'system'; } }
+      var NAMES = { light: 'المظهر: فاتح', dark: 'المظهر: داكن', system: 'المظهر: حسب النظام' };
+      var ICONS = { light: 'sun', dark: 'moon', system: 'monitor' };
+      function pref() { try { var v = localStorage.getItem(KEY); return NAMES[v] ? v : 'light'; } catch (e) { return 'light'; } }
       function apply() {
         var mode = pref();
         var dark = mode === 'dark' || (mode === 'system' && mq && mq.matches);
@@ -30,29 +32,60 @@
         var meta = document.querySelector('meta[name="theme-color"]');
         if (meta) meta.setAttribute('content', dark ? '#000000' : '#f3f5f6');
         document.querySelectorAll('.theme-toggle').forEach(function (b) {
-          b.innerHTML = '<i data-lucide="' + (mode === 'dark' ? 'moon' : (mode === 'light' ? 'sun' : 'monitor')) + '"></i>';
+          b.title = NAMES[mode];
+          b.setAttribute('aria-label', NAMES[mode]);
+          if (b.getAttribute('data-shown') === mode) return;
+          b.setAttribute('data-shown', mode);
+          b.innerHTML = '<i data-lucide="' + ICONS[mode] + '"></i>';
           if (window.lucide) window.lucide.createIcons();
-          b.title = mode === 'dark' ? 'الوضع: داكن' : (mode === 'light' ? 'الوضع: فاتح' : 'الوضع: حسب الجهاز');
         });
         document.querySelectorAll('[data-theme-opt]').forEach(function (b) {
           var on = b.getAttribute('data-theme-opt') === mode;
           b.classList.toggle('is-on', on);
-          b.setAttribute('aria-pressed', on ? 'true' : 'false');
+          b.setAttribute(b.getAttribute('role') === 'menuitemradio' ? 'aria-checked' : 'aria-pressed', on ? 'true' : 'false');
         });
       }
-      var NAMES = { system: 'المظهر: تلقائي حسب الهاتف', light: 'المظهر: فاتح', dark: 'المظهر: داكن' };
       function set(mode) {
-        if (!NAMES[mode]) mode = 'system';
+        if (!NAMES[mode]) mode = 'light';
         try { localStorage.setItem(KEY, mode); } catch (e) {}
         apply();
         if (typeof showRealtimeToast === 'function') showRealtimeToast(NAMES[mode]);
         return mode;
       }
+      // The header and sign-in buttons open one shared menu, placed under whichever button was pressed.
+      var opener = null;
+      function closeMenu() {
+        var menu = document.getElementById('themeMenu');
+        if (!menu || menu.classList.contains('hidden')) return false;
+        menu.classList.add('hidden');
+        if (opener) opener.setAttribute('aria-expanded', 'false');
+        opener = null;
+        return true;
+      }
+      function toggleMenu(btn) {
+        var menu = document.getElementById('themeMenu');
+        if (closeMenu() || !menu) return;
+        opener = btn;
+        btn.setAttribute('aria-expanded', 'true');
+        menu.classList.remove('hidden');
+        var r = btn.getBoundingClientRect();
+        menu.style.top = (r.bottom + 8) + 'px';
+        menu.style.left = Math.max(8, Math.min(r.left, document.documentElement.clientWidth - menu.offsetWidth - 8)) + 'px';
+      }
+      document.addEventListener('click', function (e) {
+        if (!e.target.closest || !e.target.closest('#themeMenu, .theme-toggle')) closeMenu();
+      });
+      document.addEventListener('keydown', function (e) {
+        var btn = opener;
+        if (e.key === 'Escape' && closeMenu() && btn) btn.focus();
+      });
+      window.addEventListener('resize', closeMenu);
       window.clinicTheme = {
         apply: apply,
         mode: pref,
         set: set,
-        cycle: function () { return set({ system: 'light', light: 'dark', dark: 'system' }[pref()] || 'system'); }
+        toggleMenu: toggleMenu,
+        closeMenu: closeMenu
       };
       if (mq && mq.addEventListener) mq.addEventListener('change', apply);
       else if (mq && mq.addListener) mq.addListener(apply);
@@ -418,6 +451,11 @@ html.dark [class~='text-teal-600'] { color: #2dd4bf !important; }
       font-size: 11.5px; font-weight: 700; color: rgb(var(--gray-600)); background: transparent !important; border: 0 !important; }
     .oui-seg button.is-on { background: var(--surface) !important; color: rgb(var(--brand-700)); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
     html.dark .oui-seg button.is-on { background: rgb(var(--gray-300)) !important; color: #bff0f7; }
+    #themeMenu { position: fixed; z-index: 60; min-width: 168px; padding: 6px; border-radius: 20px; background: var(--surface); border: 1px solid rgb(var(--gray-200)); box-shadow: 0 12px 32px rgba(0,0,0,.18); }
+    #themeMenu button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 42px; padding: 0 12px; border-radius: 14px; font-size: 13px; font-weight: 700; color: rgb(var(--gray-700)); }
+    #themeMenu button:hover { background: var(--oui-fill); }
+    #themeMenu button.is-on { background: rgb(var(--brand-100)); color: rgb(var(--brand-800)); }
+    html.dark #themeMenu button.is-on { background: rgb(var(--brand-200)); color: #bff0f7; }
     /* ----- Icons and chips everywhere ----- */
     .oui-fav { fill: currentColor; color: #f59e0b; }
     #roleBadge svg.lucide, #syncStatus svg.lucide { width: 13px; height: 13px; margin-inline-end: 4px; }
@@ -579,7 +617,7 @@ html.dark [class~='text-teal-600'] { color: #2dd4bf !important; }
       <svg viewBox="0 0 48 48" class="boot-logo" aria-hidden="true"><rect width="48" height="48" rx="13" fill="rgb(var(--brand-700))"/><rect x="20" y="11" width="8" height="26" rx="3" fill="#fff"/><rect x="11" y="20" width="26" height="8" rx="3" fill="#fff"/></svg>
       <span class="boot-spinner"></span>
     </div>
-    <button type="button" onclick="clinicTheme.cycle()" class="theme-toggle absolute top-4 left-4 h-10 w-10 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-lg" title="الوضع"><i data-lucide="monitor"></i></button>
+    <button type="button" onclick="clinicTheme.toggleMenu(this)" aria-haspopup="menu" aria-expanded="false" class="theme-toggle absolute top-4 left-4 h-10 w-10 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-lg" title="المظهر"><i data-lucide="sun"></i></button>
     <div class="bg-white rounded-3xl max-w-sm w-full p-6 text-center shadow-2xl space-y-5 border border-rose-100">
       <div class="w-16 h-16 mx-auto drop-shadow-sm"><svg viewBox="0 0 48 48" class="w-full h-full" aria-hidden="true"><rect width="48" height="48" rx="13" fill="rgb(var(--brand-700))"/><circle cx="24" cy="24" r="15" fill="rgb(var(--brand-500))" opacity=".55"/><rect x="20.5" y="13" width="7" height="22" rx="2.4" fill="#fff"/><rect x="13" y="20.5" width="22" height="7" rx="2.4" fill="#fff"/></svg></div>
       <div>
@@ -648,9 +686,9 @@ html.dark [class~='text-teal-600'] { color: #2dd4bf !important; }
             <div class="px-3 pt-1.5 pb-2.5">
               <div class="font-bold text-slate-500 text-[11px] mb-1.5 flex items-center gap-1.5"><i data-lucide="sun-moon"></i> المظهر</div>
               <div class="oui-seg" role="group" aria-label="المظهر">
-                <button type="button" data-theme-opt="system" onclick="clinicTheme.set('system')"><i data-lucide="smartphone"></i> تلقائي</button>
                 <button type="button" data-theme-opt="light" onclick="clinicTheme.set('light')"><i data-lucide="sun"></i> فاتح</button>
                 <button type="button" data-theme-opt="dark" onclick="clinicTheme.set('dark')"><i data-lucide="moon"></i> داكن</button>
+                <button type="button" data-theme-opt="system" onclick="clinicTheme.set('system')"><i data-lucide="monitor"></i> النظام</button>
               </div>
             </div>
             <div class="py-1">
@@ -685,7 +723,7 @@ html.dark [class~='text-teal-600'] { color: #2dd4bf !important; }
           </div>
         </div>
 
-        <button type="button" onclick="clinicTheme.cycle()" class="theme-toggle btn-touch h-9 w-9 sm:h-10 sm:w-10 bg-slate-100 hover:bg-slate-200 rounded-xl text-sm border border-slate-200 flex items-center justify-center" title="الوضع"><i data-lucide="monitor"></i></button>
+        <button type="button" onclick="clinicTheme.toggleMenu(this)" aria-haspopup="menu" aria-expanded="false" class="theme-toggle btn-touch h-9 w-9 sm:h-10 sm:w-10 bg-slate-100 hover:bg-slate-200 rounded-xl text-sm border border-slate-200 flex items-center justify-center" title="المظهر"><i data-lucide="sun"></i></button>
         <button onclick="lockApp()" title="قفل" class="btn-touch h-9 w-9 sm:h-10 sm:w-10 bg-slate-100 hover:bg-slate-200 rounded-xl text-sm border border-slate-200 flex items-center justify-center"><i data-lucide="lock"></i></button>
       </div>
 
@@ -698,12 +736,18 @@ html.dark [class~='text-teal-600'] { color: #2dd4bf !important; }
         <button onclick="openBackdateModal()" title="أرشفة سابقة" class="btn-touch h-9 sm:h-10 px-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold text-xs border border-slate-200 flex items-center gap-1"><i data-lucide="folder"></i><span class="hidden sm:inline">أرشفة</span>
         </button>
         <button onclick="manualInstantRefresh()" title="تحديث" class="hidden sm:flex btn-touch h-9 w-9 sm:h-10 sm:w-10 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl border border-slate-200 flex items-center justify-center text-sm"><i data-lucide="refresh-cw"></i></button>
-        <button type="button" onclick="clinicTheme.cycle()" class="theme-toggle btn-touch h-9 w-9 sm:h-10 sm:w-10 bg-slate-100 hover:bg-slate-200 rounded-xl text-sm border border-slate-200 flex items-center justify-center" title="الوضع"><i data-lucide="monitor"></i></button>
+        <button type="button" onclick="clinicTheme.toggleMenu(this)" aria-haspopup="menu" aria-expanded="false" class="theme-toggle btn-touch h-9 w-9 sm:h-10 sm:w-10 bg-slate-100 hover:bg-slate-200 rounded-xl text-sm border border-slate-200 flex items-center justify-center" title="المظهر"><i data-lucide="sun"></i></button>
         <button onclick="lockApp()" title="قفل" class="btn-touch h-9 w-9 sm:h-10 sm:w-10 bg-slate-100 hover:bg-slate-200 rounded-xl text-sm border border-slate-200 flex items-center justify-center"><i data-lucide="lock"></i></button>
       </div>
 
     </div>
   </header>
+  <!-- Appearance menu, shared by the header and sign-in buttons -->
+  <div id="themeMenu" class="hidden" role="menu" aria-label="المظهر">
+    <button type="button" role="menuitemradio" data-theme-opt="light" onclick="clinicTheme.set('light'); clinicTheme.closeMenu();"><i data-lucide="sun"></i><span>فاتح</span></button>
+    <button type="button" role="menuitemradio" data-theme-opt="dark" onclick="clinicTheme.set('dark'); clinicTheme.closeMenu();"><i data-lucide="moon"></i><span>داكن</span></button>
+    <button type="button" role="menuitemradio" data-theme-opt="system" onclick="clinicTheme.set('system'); clinicTheme.closeMenu();"><i data-lucide="monitor"></i><span>حسب النظام</span></button>
+  </div>
   <!-- Notification Toast -->
   <div id="realtimeToast" class="fixed bottom-24 md:bottom-4 left-4 bg-slate-900/95 backdrop-blur text-white px-4 py-3 rounded-2xl text-xs font-bold shadow-2xl flex items-center gap-2.5 transform translate-y-48 transition-transform duration-300 z-50 pointer-events-none border border-slate-700">
     <span class="text-rose-400 text-base"><i data-lucide="zap"></i></span>
@@ -7674,6 +7718,7 @@ const totalSurgCount = patients.reduce((acc, p) => acc + (p.surgeries?.length ||
     function backInsideApp() {
       const lock = document.getElementById('lockScreen');
       if (lock && !lock.classList.contains('hidden')) return;
+      if (window.clinicTheme.closeMenu()) return;
       const menu = document.getElementById('adminDropdownMenu');
       if (menu && !menu.classList.contains('hidden')) { closeAdminMenu(); return; }
       const search = document.getElementById('searchInput');
