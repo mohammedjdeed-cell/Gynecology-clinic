@@ -354,7 +354,7 @@ html.dark [class~='text-teal-600'] { color: #2dd4bf !important; }
     #searchInput { height: 48px !important; border-radius: 999px !important; font-size: 14px !important; padding-inline: 44px 18px !important;
       background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' fill='none' stroke='%237b8c94' stroke-width='2' stroke-linecap='round' viewBox='0 0 24 24'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E") !important;
       background-repeat: no-repeat !important; background-position: right 16px center !important; }
-    main > div:has(> div > div > #searchInput) { background: transparent !important; padding: 0 !important; }
+    main > #searchBar { background: transparent !important; padding: 0 !important; }
 
     /* Laptop tabs: one segmented pill */
     #tabsContainer { background: var(--surface); border-radius: 999px; padding: 5px; gap: 2px; width: fit-content; max-width: 100%; }
@@ -493,8 +493,8 @@ html.dark [class~='text-teal-600'] { color: #2dd4bf !important; }
       #ouiTitle h2 { font-size: 22px; }
       #ouiTitle p { font-size: 13px; margin: 0; }
       #mainArea > #tabsContainer { flex: 0 1 auto; padding: 3px; }
-      #mainArea > div:has(> div > div > #searchInput) { flex: 1 1 auto; flex-direction: row; justify-content: flex-end; gap: 8px; }
-      #mainArea > div:has(> div > div > #searchInput) > div:last-child { flex: 1 1 230px; min-width: 230px; max-width: 340px; }
+      #mainArea > #searchBar { flex: 1 1 auto; flex-direction: row; justify-content: flex-end; gap: 8px; }
+      #mainArea > #searchBar > div:last-child { flex: 1 1 230px; min-width: 230px; max-width: 340px; }
       .tab-btn, html.dark .tab-btn { height: 32px; padding: 0 12px; }
       #searchInput { height: 38px !important; }
       #statsBar { padding: 4px 14px; }
@@ -517,8 +517,8 @@ html.dark [class~='text-teal-600'] { color: #2dd4bf !important; }
       .pc-head > button { min-width: 50px; min-height: 44px; padding: 3px 6px; gap: 2px; border-radius: 12px !important; }
       .pc-head > div > * { margin-top: 0; }
 
-      .pc-grid:has(> .pc-row), .pc-list:has(> .pc-row) { display: block; background: var(--surface); border-radius: 14px; overflow: hidden; }
-      main .pc-row[class~="bg-white"][class*="rounded-"] { border-radius: 0 !important; border: 0 !important; margin: 0 !important; padding: 0; background: transparent !important; box-shadow: none !important; }
+      .pc-grid.is-table, .pc-list.is-table { display: block; background: var(--surface); border-radius: 14px; overflow: hidden; }
+      main .pc-row[class~="bg-white"][class*="rounded-"] { border-radius: 0 !important; border: 0 !important; margin: 0 !important; padding: 0; background: var(--surface) !important; box-shadow: none !important; }
       main .pc-row + .pc-row[class~="bg-white"][class*="rounded-"] { border-top: 1px solid rgb(var(--gray-200)) !important; }
       .pc-row > * { display: none; }
       .pc-cols, .pc-row > .pc-line { display: grid; align-items: center; column-gap: 16px; padding: 7px 14px;
@@ -561,14 +561,14 @@ html.dark [class~='text-teal-600'] { color: #2dd4bf !important; }
       .pc-row > [data-panel="last"] > .line-clamp-2 { -webkit-line-clamp: none; }
 
       /* Reception: short cards without clinical columns, side by side */
-      .pc-grid:has(> .pc:not(.pc-row)) { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+      .pc-grid.is-cards { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
       .pc:not(.pc-row) > .pc-wide { margin-top: 5px !important; }
 
       /* Today: the header and tabs already hold these two buttons; the counters fit on one line */
       .td-quick { display: none !important; }
       .td-stat { display: flex; align-items: center; justify-content: space-between; padding: 6px 12px; }
       .td-stat > div:last-child { margin: 0; font-size: 20px; line-height: 1.2; }
-      #patientList > section, #patientList > :has(> .pc-day) { padding-top: 0; }
+      #patientList > section, #patientList > .pc-daybox { padding-top: 0; }
       #mainArea > #patientList > * + * { margin-top: 8px; }
       #patientList > section > .border-dashed { padding: 6px; border-radius: 14px !important; }
 
@@ -771,7 +771,7 @@ html.dark [class~='text-teal-600'] { color: #2dd4bf !important; }
     </div>
 
     <!-- Date Filter & Search Bar (Uniform 42px Touch Heights) -->
-    <div class="bg-white p-2.5 rounded-2xl shadow-xs border border-slate-200 flex flex-col md:flex-row gap-2 justify-between items-center">
+    <div id="searchBar" class="bg-white p-2.5 rounded-2xl shadow-xs border border-slate-200 flex flex-col md:flex-row gap-2 justify-between items-center">
       <div id="dateControlGroup" class="flex items-center gap-1.5 w-full md:w-auto">
         <input type="date" id="dateFilterInput" onchange="handleDateInputChange()" 
                class="btn-touch h-10 px-3 border border-slate-300 rounded-xl text-xs font-bold bg-slate-50 focus:bg-white focus:outline-none focus:border-rose-700 text-slate-800 flex-1 md:flex-none">
@@ -1914,7 +1914,21 @@ html.dark [class~='text-teal-600'] { color: #2dd4bf !important; }
     });
 
     // --- ICONS: <i data-lucide="..."> placeholders become crisp line icons ---
-    const ic = (name, cls = '') => `<i data-lucide="${name}" class="${cls}"></i>`;
+    // Lucide draws each icon once; its markup is then reused, because drawing thousands of placeholders one by one
+    // was a large part of the pause when switching tabs. Before Lucide has loaded, the placeholder is drawn below.
+    const iconMarkup = {};
+    function ic(name, cls = '') {
+      if (!iconMarkup[name] && window.lucide && document.body) {
+        const box = document.createElement('div');
+        box.hidden = true;
+        box.innerHTML = `<i data-lucide="${name}"></i>`;
+        document.body.appendChild(box);
+        window.lucide.createIcons();
+        box.remove();
+        if (box.querySelector('svg')) iconMarkup[name] = box.innerHTML;
+      }
+      return iconMarkup[name] ? iconMarkup[name].replace(/ class="([^"]*)"/, (m, own) => ` class="${own} ${cls}"`) : `<i data-lucide="${name}" class="${cls}"></i>`;
+    }
     // Older records keep emoji inside some saved values (e.g. "ذكر 👦"); show them without it.
     // Weights are typed freely ("3.2", "3 كغ", "3 كغ و 100 غ"): add the unit only when none was typed.
     function weightText(w) {
@@ -4485,6 +4499,7 @@ html.dark [class~='text-teal-600'] { color: #2dd4bf !important; }
     }
 
     // --- 16. ACCURATE OB/GYN PREGNANCY MATHEMATICS ---
+    const longDate = new Intl.DateTimeFormat('ar-SY-u-nu-latn', { year: 'numeric', month: 'long', day: 'numeric' });   // built once: creating it per patient is slow
     function calculatePregnancy(lmpStr) {
       if (!lmpStr) return null;
       const parts = lmpStr.split('-');
@@ -4509,7 +4524,7 @@ html.dark [class~='text-teal-600'] { color: #2dd4bf !important; }
           isFuture: true,
           weeks: "تاريخ في المستقبل",
           monthName: "غير صالح",
-          edd: edd.toLocaleDateString('ar-SY-u-nu-latn', { year: 'numeric', month: 'long', day: 'numeric' }),
+          edd: longDate.format(edd),
           daysUntilDelivery: 0,
           isDueWithinMonth: false,
           isOverdue: false
@@ -4541,7 +4556,7 @@ html.dark [class~='text-teal-600'] { color: #2dd4bf !important; }
         weeks: `${weeks} أسبوع و ${days} يوم`,
         monthName: monthName,
         eddDateObj: edd,
-        edd: edd.toLocaleDateString('ar-SY-u-nu-latn', { year: 'numeric', month: 'long', day: 'numeric' }),
+        edd: longDate.format(edd),
         daysUntilDelivery: daysUntilDelivery,
         isDueWithinMonth: isDueWithinMonth,
         isDueInCurrentMonth: isDueInCurrentMonth,
@@ -4703,12 +4718,12 @@ html.dark [class~='text-teal-600'] { color: #2dd4bf !important; }
       if (dueFilter === 'overdue') {
         document.getElementById('queueStats').innerText = `حوامل تجاوزن موعد الولادة: ${overdue.length}`;
         if (!overdue.length) grid.innerHTML = `<div class="bg-white rounded-2xl p-8 text-center text-slate-400 font-bold border border-slate-200">لا توجد حوامل متأخرات.</div>`;
-        overdue.forEach((x, i) => grid.appendChild(createPatientCardElement(x.p, i, {
-          note: x.info.weeks > 44 ? `آخر دورة قبل ${x.info.weeks} أسبوع` : `تجاوزت الموعد بـ ${x.info.daysPast} يوم`, overdue: true })));
+        appendRows(grid, overdue, (x, i) => createPatientCardElement(x.p, i, {
+          note: x.info.weeks > 44 ? `آخر دورة قبل ${x.info.weeks} أسبوع` : `تجاوزت الموعد بـ ${x.info.daysPast} يوم`, overdue: true }));
       } else {
         document.getElementById('queueStats').innerText = `قريبات من الولادة: ${dueSoonList.length}`;
         if (!dueSoonList.length) grid.innerHTML = `<div class="bg-white rounded-2xl p-8 text-center text-slate-400 font-bold border border-slate-200">لا توجد ولادات قريبة.</div>`;
-        dueSoonList.forEach((p, i) => grid.appendChild(createPatientCardElement(p, i, { overdue: !!overdueInfo(p) })));
+        appendRows(grid, dueSoonList, (p, i) => createPatientCardElement(p, i, { overdue: !!overdueInfo(p) }));
       }
     }
 
@@ -4743,7 +4758,8 @@ html.dark [class~='text-teal-600'] { color: #2dd4bf !important; }
         new: (p) => !(p.visits || []).length
       }[allFilter] || (() => true);
       let shown = patients.filter((p) => p && p.id && !deletedIds.has(p.id) && match(p));
-      const byName = (a, b) => (a.name || '').localeCompare(b.name || '', 'ar', { sensitivity: 'base' });
+      const order = new Intl.Collator('ar', { sensitivity: 'base' });   // much faster than localeCompare on a long list
+      const byName = (a, b) => order.compare(a.name || '', b.name || '');
       if (allSort === 'recent') shown.sort((a, b) => lastVisitDate(b).localeCompare(lastVisitDate(a)) || byName(a, b));
       else if (allSort === 'oldest') shown.sort((a, b) => (lastVisitDate(a) || '9999').localeCompare(lastVisitDate(b) || '9999') || byName(a, b));
       else if (allSort === 'added') shown.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
@@ -4765,7 +4781,7 @@ html.dark [class~='text-teal-600'] { color: #2dd4bf !important; }
       list.appendChild(bar);
       const grid = cardGrid(list);
       if (!shown.length) grid.innerHTML = `<div class="bg-white rounded-2xl p-8 text-center text-slate-400 font-bold border border-slate-200">لا توجد مريضات بهذا الفلتر.</div>`;
-      shown.forEach((p, i) => grid.appendChild(createPatientCardElement(p, i)));
+      appendRows(grid, shown, (p, i) => createPatientCardElement(p, i));
     }
 
     // --- TODAY SCREEN ---
@@ -4870,7 +4886,7 @@ html.dark [class~='text-teal-600'] { color: #2dd4bf !important; }
         const grid = document.createElement('div');
         grid.className = 'pc-grid grid grid-cols-1 lg:grid-cols-2 gap-2';
         if (items.length) addListHead(grid);
-        items.forEach((it, i) => grid.appendChild(createPatientCardElement(it.p || it, i, { note: note ? note(it) : '', overdue: !!(it.p && it.days !== undefined && it.days < 0) })));
+        appendRows(grid, items, (it, i) => createPatientCardElement(it.p || it, i, { note: note ? note(it) : '', overdue: !!(it.p && it.days !== undefined && it.days < 0) }));
         box.appendChild(grid);
         list.appendChild(box);
       };
@@ -4899,7 +4915,35 @@ html.dark [class~='text-teal-600'] { color: #2dd4bf !important; }
       if (bar) bar.classList.toggle('is-scrolled', window.scrollY > 8);
     }, { passive: true });
 
+    // Long lists: the rows that fit the screen are drawn at once and the rest right after, a few per frame,
+    // so changing tabs answers immediately. A redraw while scrolled down is drawn whole, to keep the scroll position.
+    const FIRST_ROWS = 14;
+    let rowBudget = Infinity, rowQueue = [], rowFrame = 0;
+    function startRows() {
+      cancelAnimationFrame(rowFrame);
+      rowFrame = 0;
+      rowQueue = [];
+      rowBudget = window.scrollY > 0 ? Infinity : FIRST_ROWS;
+    }
+    function appendRows(grid, items, make) {
+      // A class instead of :has() in the CSS, which restyled the whole list for every row added.
+      if (items.length) grid.classList.add(currentRole === 'doctor' ? 'is-table' : 'is-cards');
+      items.forEach((item, i) => {
+        if (rowBudget > 0) { rowBudget--; grid.appendChild(make(item, i)); }
+        else rowQueue.push(() => grid.appendChild(make(item, i)));
+      });
+      if (rowQueue.length && !rowFrame) rowFrame = requestAnimationFrame(drawMoreRows);
+    }
+    function drawMoreRows() {
+      const until = performance.now() + 6;
+      let n = 0;
+      while (n < rowQueue.length && (n < 1 || performance.now() < until)) rowQueue[n++]();
+      rowQueue.splice(0, n);
+      rowFrame = rowQueue.length ? requestAnimationFrame(drawMoreRows) : 0;
+    }
+
     function renderApp() {
+      startRows();
       updateLargeTitle();
       const selectedDate = document.getElementById('dateFilterInput').value || getTodayDateString();
       const rawSearch = document.getElementById('searchInput').value.trim();
@@ -5046,7 +5090,7 @@ const totalSurgCount = patients.reduce((acc, p) => acc + (p.surgeries?.length ||
         const donePatients = displayList.filter((p) => !isWaitingNow(p));
 
         const gridW = cardGrid(list);
-        waitingPatients.forEach((p, index) => gridW.appendChild(createPatientCardElement(p, index, dayOpts(p))));
+        appendRows(gridW, waitingPatients, (p, index) => createPatientCardElement(p, index, dayOpts(p)));
 
         const divider = document.createElement('div');
         divider.className = 'flex items-center gap-3 my-4 py-1';
@@ -5061,10 +5105,10 @@ const totalSurgCount = patients.reduce((acc, p) => acc + (p.surgeries?.length ||
         list.appendChild(divider);
 
         const gridD = cardGrid(list);
-        donePatients.forEach((p, index) => gridD.appendChild(createPatientCardElement(p, index, dayOpts(p))));
+        appendRows(gridD, donePatients, (p, index) => createPatientCardElement(p, index, dayOpts(p)));
       } else {
         const grid = cardGrid(list);
-        displayList.forEach((p, index) => grid.appendChild(createPatientCardElement(p, index, dayOpts(p))));
+        appendRows(grid, displayList, (p, index) => createPatientCardElement(p, index, dayOpts(p)));
       }
     }
 
@@ -5150,32 +5194,53 @@ const totalSurgCount = patients.reduce((acc, p) => acc + (p.surgeries?.length ||
 
     // --- Laptop table (hidden on phones and tablets, see "Laptop density") ---
     const openRows = new Set();   // rows left open stay open when a live update redraws the list
+    let rowSlide = null;   // the slide in progress; one at a time
     function togglePatientRow(el, id) {
       const row = el.closest('.pc-row'), more = row.querySelector('.pc-more');
       const open = more.getAttribute('aria-expanded') !== 'true';
       if (open) openRows.add(id); else openRows.delete(id);
       more.setAttribute('aria-expanded', String(open));
-      // Slide between the current height (also mid-slide) and the target; the open content stays visible until closed.
-      const from = row.getBoundingClientRect().height;
-      if (row._slide) row._slide.cancel();
-      row._slide = null;
-      row.classList.toggle('is-open', open);
-      const to = row.getBoundingClientRect().height;
-      if (!row.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      if (rowSlide && rowSlide.row === row) {   // clicked again mid-slide: run it backwards
+        rowSlide.open = open;
+        row.classList.toggle('is-closing', !open);
+        rowSlide.anims.forEach((a) => a.reverse());
+        return;
+      }
+      if (rowSlide) rowSlide.end();
+      if (!row.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) { row.classList.toggle('is-open', open); return; }
+
+      // The page is laid out once, with the row open. What lies below then moves over the details as a drawer,
+      // using transforms only: animating the height redrew the whole list on every frame.
+      const line = row.querySelector('.pc-line'), vh = window.innerHeight;
       row.classList.add('is-open');
       row.classList.toggle('is-closing', !open);
-      row.style.overflow = 'hidden';
-      const slide = row._slide = row.animate([{ height: from + 'px' }, { height: to + 'px' }], { duration: open ? 260 : 200, easing: 'cubic-bezier(.22,1,.36,1)' });
-      row.querySelectorAll(':scope > [data-panel], :scope > .sc-more').forEach((x) => x.animate(
-        open ? [{ opacity: 0, transform: 'translateY(-6px)' }, { opacity: 1, transform: 'none' }] : [{ opacity: 1 }, { opacity: 0 }],
-        { duration: open ? 260 : 160, easing: 'ease-out', fill: open ? 'none' : 'forwards' }));
-      slide.onfinish = () => {
-        row._slide = null;
-        row.style.overflow = '';
+      const shift = row.getBoundingClientRect().bottom - line.getBoundingClientRect().bottom;
+      const main = document.getElementById('mainArea'), grid = row.parentElement, below = [];
+      for (let n = row; n && n !== main; n = n.parentElement) {
+        for (let s = n.nextElementSibling; s; s = s.nextElementSibling) {
+          const r = s.getBoundingClientRect();
+          if (r.top - shift > vh) break;
+          if (r.height) below.push(s);
+        }
+      }
+      const gridEnds = grid.getBoundingClientRect().bottom - shift < vh;
+      // Closing at the very end of the page: the page gets shorter and the browser scrolls back by this much.
+      const pull = open ? 0 : Math.min(window.scrollY, Math.max(0, window.scrollY + vh - (document.documentElement.scrollHeight - shift)));
+
+      const opts = { duration: open ? 240 : 200, easing: 'cubic-bezier(.32,.72,0,1)', fill: 'both' };
+      const run = (node, shut, opened) => node.animate(open ? [shut, opened] : [opened, shut], opts);
+      const anims = below.map((n) => run(n, { transform: `translateY(${-shift}px)` }, { transform: 'translateY(0)' }));
+      row.querySelectorAll(':scope > [data-panel], :scope > .sc-more').forEach((n) => anims.push(run(n, { opacity: 0 }, { opacity: 1 })));
+      if (gridEnds) anims.push(run(grid, { clipPath: `inset(0 0 ${shift}px 0 round 14px)` }, { clipPath: 'inset(0 0 0 0 round 14px)' }));
+      if (pull) anims.push(run(main, { transform: `translateY(${pull}px)` }, { transform: 'translateY(0)' }));
+
+      const slide = rowSlide = { row, anims, open, end() {
+        if (rowSlide === slide) rowSlide = null;
         row.classList.remove('is-closing');
-        row.classList.toggle('is-open', open);
-        row.querySelectorAll(':scope > [data-panel], :scope > .sc-more').forEach((x) => x.getAnimations().forEach((a) => a.cancel()));
-      };
+        row.classList.toggle('is-open', slide.open);
+        anims.forEach((a) => { a.onfinish = null; a.cancel(); });
+      } };
+      anims[0].onfinish = slide.end;
     }
     function addListHead(grid) {   // column titles, once per screen
       if (currentRole !== 'doctor' || document.querySelector('#patientList .pc-cols')) return;
@@ -5392,7 +5457,7 @@ const totalSurgCount = patients.reduce((acc, p) => acc + (p.surgeries?.length ||
         const groupDayIncome = dayIncome(dateStr);
 
         const dateSection = document.createElement('div');
-        dateSection.className = 'space-y-2.5 pt-2';
+        dateSection.className = 'pc-daybox space-y-2.5 pt-2';
         dateSection.innerHTML = `
           <div class="pc-day bg-rose-950 text-white p-2.5 rounded-2xl font-bold text-xs flex justify-between items-center shadow border border-rose-900">
             <span class="inline-flex items-center gap-1.5">${ic('calendar-days')} يوميات تاريخ: ${escapeHTML(dateStr)} (${groupList.length} مريضة)</span>
@@ -5403,9 +5468,7 @@ const totalSurgCount = patients.reduce((acc, p) => acc + (p.surgeries?.length ||
 
         const cardsContainer = dateSection.querySelector('div:last-child');
         addListHead(cardsContainer);
-        groupList.forEach((x, index) => {
-          cardsContainer.appendChild(createPatientCardElement(x.p, index, { dayVisit: x.dayVisit }));
-        });
+        appendRows(cardsContainer, groupList, (x, index) => createPatientCardElement(x.p, index, { dayVisit: x.dayVisit }));
 
         container.appendChild(dateSection);
       });
@@ -7052,7 +7115,7 @@ const totalSurgCount = patients.reduce((acc, p) => acc + (p.surgeries?.length ||
       table.className = 'pc-list space-y-3';
       table.innerHTML = '<div class="pc-cols sc-cols"><div>المريضة</div><div>العملية</div><div>التاريخ</div><div>المولود</div><div></div></div>';
       container.appendChild(table);
-      filtered.forEach((s) => {
+      appendRows(table, filtered, (s) => {
         const card = document.createElement('div');
         const isPlanned = isPlannedSurgery(s), toConfirm = needsSurgeryConfirm(s);
         card.className = `pc-row sc-row ${isPlanned ? 'is-waiting' : ''} ${openRows.has(s.id) ? 'is-open' : ''} bg-white rounded-2xl p-3 shadow-2xs border border-slate-200 space-y-2.5`;
@@ -7088,7 +7151,7 @@ const totalSurgCount = patients.reduce((acc, p) => acc + (p.surgeries?.length ||
           </div>
           ${surgeryLineHTML(s, isPlanned)}
         `;
-        table.appendChild(card);
+        return card;
       });
     }
 
